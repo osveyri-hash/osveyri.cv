@@ -533,9 +533,10 @@
 
       // Выше своего профиля сугроб не растёт. Если карточка подходит близко к низу окна —
       // профиль уменьшается, чтобы снег не залез на неё.
-      function updateFloorCaps() {
+      // force — пересчитать даже при прежнем месте (нужно при пересборке сугроба).
+      function updateFloorCaps(force) {
         const room = Math.max(0, height - cardBottom - 14);
-        if (room === driftRoom) return;
+        if (!force && room === driftRoom) return;
         driftRoom = room;
         for (let i = 0; i < floor.n; i++) {
           const t = i / (floor.n - 1);
