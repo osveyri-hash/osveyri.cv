@@ -101,18 +101,16 @@
       letter-spacing: -0.02em;
       margin-bottom: 6px;
       display: inline-block;
+      padding: 0 6px;
       opacity: 0;
       animation: cardAppear 0.6s ease forwards 0.15s;
     }
 
-    .handle-wrap {
-      margin-bottom: 16px;
-    }
-
     .handle {
-      display: inline-block;
+      display: block;
       font-size: 0.9rem;
       color: #818cf8;
+      margin-bottom: 16px;
       font-weight: 500;
       opacity: 0;
       animation: cardAppear 0.6s ease forwards 0.25s;
@@ -202,23 +200,21 @@
 <body>
   <canvas id="snow-canvas"></canvas>
 
-  <main class="container" data-snow="card" data-max-snow="14">
-    <img class="avatar" src="avatar.jpg" alt="Osveyri" data-snow="circle" data-max-snow="13" />
+  <main class="container">
+    <img class="avatar" src="avatar.jpg" alt="Osveyri" data-snow="circle" data-max="10" />
     <div>
-      <h1 data-snow="rect" data-max-snow="11">Osveyri</h1>
+      <h1 data-snow="pill" data-max="8">Osveyri</h1>
     </div>
-    <div class="handle-wrap">
-      <div class="handle" data-snow="rect" data-max-snow="8">@Osveyri · osveyri.cv</div>
-    </div>
-    <p class="bio" data-snow="rect" data-max-snow="9">
+    <div class="handle">@Osveyri · osveyri.cv</div>
+    <p class="bio">
       Добро пожаловать на мою личную страницу. Здесь собраны основные контакты, проекты и ссылки на соцсети.
     </p>
 
     <div class="links">
-      <a class="link-btn" href="https://t.me" target="_blank" rel="noopener noreferrer" data-snow="rect" data-max-snow="10">
+      <a class="link-btn" href="https://t.me" target="_blank" rel="noopener noreferrer" data-snow="pill" data-max="9">
         <span>Telegram</span><span class="arrow">→</span>
       </a>
-      <a class="link-btn" href="https://github.com" target="_blank" rel="noopener noreferrer" data-snow="rect" data-max-snow="10">
+      <a class="link-btn" href="https://github.com" target="_blank" rel="noopener noreferrer" data-snow="pill" data-max="9">
         <span>GitHub</span><span class="arrow">→</span>
       </a>
     </div>
@@ -232,53 +228,53 @@
 
     let width = 0;
     let height = 0;
-    const STEP = 4; // Шаг сетки сугроба в пикселях
+    const STEP = 8; // Широкий шаг + сглаживание кривыми дают мягкие сугробы без ступенек
 
     let flakes = [];
-    let fallingClumps = []; // Сорвавшиеся комки снега
-    let surfaces = [];      // Поверхности (аватар, текст, кнопки, карточка, пол)
+    let fallingClumps = [];
+    let surfaces = [];
     let floorBins = [];
 
     function createFlake(initial = false) {
       return {
         x: Math.random() * width,
-        y: initial ? Math.random() * height : -10 - Math.random() * 40,
-        r: Math.random() * 2.2 + 1.3,
-        speedY: Math.random() * 1.1 + 0.65,
-        speedX: Math.random() * 0.5 - 0.25,
-        opacity: Math.random() * 0.45 + 0.5,
+        y: initial ? Math.random() * height : -15 - Math.random() * 50,
+        r: Math.random() * 2 + 1.2,
+        speedY: Math.random() * 1.1 + 0.6,
+        speedX: Math.random() * 0.4 - 0.2,
+        opacity: Math.random() * 0.5 + 0.35,
         angle: Math.random() * Math.PI * 2,
-        canStick: Math.random() < 0.75 // 75% снежинок липнут, остальные пролетают мимо для красоты
+        canStick: Math.random() < 0.8
       };
     }
 
     function updateSurfaces() {
       const elements = document.querySelectorAll("[data-snow]");
-      const newSurfaces = [];
+      const list = [];
 
       elements.forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
 
         const type = el.dataset.snow;
-        const maxSnow = parseFloat(el.dataset.maxSnow) || 11;
-        const pad = type === "circle" ? 6 : 8;
+        const max = parseFloat(el.dataset.max) || 9;
+        const pad = type === "circle" ? 14 : 10;
         const left = rect.left + pad;
         const right = rect.right - pad;
         const w = right - left;
         if (w <= STEP * 2) return;
 
-        const binCount = Math.ceil(w / STEP);
-        // Сохраняем уже накопленный снег при пересчёте координат
+        const count = Math.ceil(w / STEP) + 1;
         const old = surfaces.find((s) => s.el === el);
-        const bins = new Float32Array(binCount);
+        const bins = new Float32Array(count);
+
         if (old) {
-          for (let i = 0; i < Math.min(binCount, old.bins.length); i++) {
+          for (let i = 0; i < Math.min(count, old.bins.length); i++) {
             bins[i] = old.bins[i];
           }
         }
 
-        newSurfaces.push({
+        list.push({
           el,
           type,
           left,
@@ -286,257 +282,154 @@
           top: rect.top,
           width: w,
           height: rect.height,
-          maxSnow,
+          max,
           bins
         });
       });
 
-      // Сортируем сверху вниз, чтобы верхние элементы ловили снег первыми
-      newSurfaces.sort((a, b) => a.top - b.top);
-      surfaces = newSurfaces;
+      list.sort((a, b) => a.top - b.top);
+      surfaces = list;
     }
 
     function initSnow() {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
 
-      const count = Math.min(Math.floor(width / 9), 120);
+      const count = Math.min(Math.floor(width / 10), 110);
       flakes = Array.from({ length: count }, () => createFlake(true));
 
-      const floorCount = Math.ceil(width / STEP) + 1;
+      const floorCount = Math.ceil(width / STEP) + 2;
       floorBins = new Float32Array(floorCount);
       updateSurfaces();
     }
 
-    // Вычисляем верхнюю границу элемента с учётом скругления (для аватарки)
     function getSurfaceY(s, index) {
+      const t = index / (s.bins.length - 1);
       if (s.type === "circle") {
         const r = s.height / 2;
         const cx = s.left + s.width / 2;
-        const x = s.left + index * STEP;
+        const x = s.left + t * s.width;
         const dx = x - cx;
-        if (Math.abs(dx) >= r) return s.top + r;
         const dy = Math.sqrt(Math.max(0, r * r - dx * dx));
-        return s.top + (r - dy);
+        return s.top + (r - dy) + 1;
       }
-      return s.top;
+      return s.top + 1;
     }
 
-    // Сглаживание сугроба, чтобы снег выглядел пушистым, а не пиками
-    function relaxBins(bins) {
-      for (let i = 0; i < bins.length - 1; i++) {
-        const diff = bins[i] - bins[i + 1];
-        if (Math.abs(diff) > 1.6) {
-          const transfer = diff * 0.22;
+    // Сильное сглаживание высоты, чтобы сугроб был волнистым и гладким
+    function smoothBins(bins, passes = 2) {
+      for (let p = 0; p < passes; p++) {
+        for (let i = 0; i < bins.length - 1; i++) {
+          const diff = bins[i] - bins[i + 1];
+          const transfer = diff * 0.32;
           bins[i] -= transfer;
           bins[i + 1] += transfer;
         }
+        // Плавно сводим края сугроба к нулю
+        bins[0] *= 0.6;
+        bins[bins.length - 1] *= 0.6;
       }
     }
 
-    // Сброс накопившегося снега вниз
-    function shedSnow(bins, startX, getYFn, triggerIdx, radiusBins) {
-      const from = Math.max(0, triggerIdx - radiusBins);
-      const to = Math.min(bins.length - 1, triggerIdx + radiusBins);
+    function shedSnow(bins, startX, getYFn, triggerIdx, radius) {
+      const from = Math.max(0, triggerIdx - radius);
+      const to = Math.min(bins.length - 1, triggerIdx + radius);
 
       for (let i = from; i <= to; i++) {
-        if (bins[i] > 1.5) {
+        if (bins[i] > 1.2) {
           const x = startX + i * STEP;
-          const y = getYFn(i) - bins[i] * 0.5;
-          const pieces = Math.min(3, Math.ceil(bins[i] / 4));
+          const y = getYFn(i) - bins[i] * 0.4;
 
-          for (let p = 0; p < pieces; p++) {
+          for (let p = 0; p < 2; p++) {
             fallingClumps.push({
-              x: x + (Math.random() - 0.5) * 4,
-              y: y + Math.random() * 3,
-              r: Math.random() * 2.4 + 1.8,
-              vy: Math.random() * 1.4 + 1.5,
-              vx: (Math.random() - 0.5) * 1.4,
-              opacity: 0.9
+              x: x + (Math.random() - 0.5) * 6,
+              y: y + Math.random() * 4,
+              r: Math.random() * 2.2 + 1.4,
+              vy: Math.random() * 1.2 + 1.2,
+              vx: (Math.random() - 0.5) * 0.9,
+              opacity: 0.85
             });
           }
-          bins[i] *= 0.12; // Оставляем тонкую корочку инея
+          bins[i] *= 0.15;
         }
       }
     }
 
-    function drawSnowPile(bins, startX, getYFn, isFloor = false) {
-      ctx.fillStyle = "rgba(248, 250, 255, 0.92)";
-      ctx.shadowColor = "rgba(255, 255, 255, 0.35)";
-      ctx.shadowBlur = 4;
+    // Отрисовка плавной снежной шапки с помощью кривых Безье
+    function drawSmoothCap(bins, startX, widthPx, getYFn) {
+      let maxVal = 0;
+      for (let i = 0; i < bins.length; i++) {
+        if (bins[i] > maxVal) maxVal = bins[i];
+      }
+      if (maxVal < 0.4) return;
 
-      let i = 0;
-      while (i < bins.length) {
-        if (bins[i] <= 0.35) {
-          i++;
-          continue;
-        }
-
-        let start = i;
-        while (i < bins.length && bins[i] > 0.35) {
-          i++;
-        }
-        let end = i - 1;
-
-        ctx.beginPath();
-        const firstX = startX + start * STEP;
-        const firstBaseY = getYFn(start);
-        ctx.moveTo(firstX, firstBaseY + (isFloor ? 2 : 1.5));
-
-        for (let k = start; k <= end; k++) {
-          const px = startX + k * STEP;
-          const py = getYFn(k) - bins[k];
-          ctx.lineTo(px, py);
-        }
-
-        const lastX = startX + end * STEP;
-        const lastBaseY = getYFn(end);
-        ctx.lineTo(lastX, lastBaseY + (isFloor ? 2 : 1.5));
-
-        if (!isFloor) {
-          for (let k = end; k >= start; k--) {
-            const px = startX + k * STEP;
-            const py = getYFn(k) + 1.5;
-            ctx.lineTo(px, py);
-          }
-        }
-
-        ctx.closePath();
-        ctx.fill();
+      const pts = [];
+      for (let i = 0; i < bins.length; i++) {
+        const t = i / (bins.length - 1);
+        const edgeFade = Math.sin(t * Math.PI);
+        const h = bins[i] * Math.pow(edgeFade, 0.35);
+        pts.push({
+          x: startX + t * widthPx,
+          baseY: getYFn(i),
+          topY: getYFn(i) - h
+        });
       }
 
-      ctx.shadowBlur = 0;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].baseY);
+
+      for (let i = 0; i < pts.length - 1; i++) {
+        const xc = (pts[i].x + pts[i + 1].x) / 2;
+        const yc = (pts[i].topY + pts[i + 1].topY) / 2;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].topY, xc, yc);
+      }
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last.x, last.baseY);
+
+      for (let i = pts.length - 1; i > 0; i--) {
+        const xc = (pts[i].x + pts[i - 1].x) / 2;
+        const yc = (pts[i].baseY + pts[i - 1].baseY) / 2 + 1.5;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].baseY + 1.5, xc, yc);
+      }
+      ctx.closePath();
+
+      ctx.fillStyle = "rgba(248, 250, 255, 0.94)";
+      ctx.shadowColor = "rgba(255, 255, 255, 0.3)";
+      ctx.shadowBlur = 6;
+      ctx.fill();
+      ctx.restore();
     }
 
-    function animate() {
-      ctx.clearRect(0, 0, width, height);
-      updateSurfaces();
-
-      // 1. Обычные падающие снежинки
-      for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i];
-        f.angle += 0.018;
-        f.y += f.speedY;
-        f.x += f.speedX + Math.sin(f.angle) * 0.35;
-
-        if (f.x > width) f.x = 0;
-        if (f.x < 0) f.x = width;
-
-        let landed = false;
-
-        // Проверка столкновения с буквами, авой и карточкой
-        if (f.canStick) {
-          for (const s of surfaces) {
-            if (f.x >= s.left && f.x <= s.right) {
-              const idx = Math.floor((f.x - s.left) / STEP);
-              if (idx >= 0 && idx < s.bins.length) {
-                const surfaceY = getSurfaceY(s, idx) - s.bins[idx];
-                if (f.y >= surfaceY - 1 && f.y <= surfaceY + 5) {
-                  s.bins[idx] += f.r * 0.65;
-                  landed = true;
-
-                  // Если сугроб на элементе стал слишком большим — он падает вниз
-                  if (s.bins[idx] >= s.maxSnow) {
-                    shedSnow(s.bins, s.left, (k) => getSurfaceY(s, k), idx, 7);
-                  }
-                  break;
-                }
-              }
-            }
-          }
-        }
-
-        // Проверка столкновения с полом
-        if (!landed) {
-          const fIdx = Math.floor(f.x / STEP);
-          if (fIdx >= 0 && fIdx < floorBins.length) {
-            const floorY = height - floorBins[fIdx];
-            if (f.y >= floorY) {
-              floorBins[fIdx] += f.r * 0.55;
-              landed = true;
-
-              // Если сугроб на полу вырос выше 26px — он осыпается и исчезает
-              if (floorBins[fIdx] >= 26) {
-                shedSnow(floorBins, 0, () => height, fIdx, 10);
-              }
-            }
-          }
-        }
-
-        if (landed || f.y > height + 10) {
-          flakes[i] = createFlake(false);
-          continue;
-        }
-
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-        ctx.fill();
-      }
-
-      // 2. Сорвавшиеся сугробы (падают вниз и исчезают за экраном, не перегружая сцену)
-      for (let i = fallingClumps.length - 1; i >= 0; i--) {
-        const c = fallingClumps[i];
-        c.vy += 0.08; // Гравитация
-        c.y += c.vy;
-        c.x += c.vx;
-        c.opacity -= 0.008;
-
-        if (c.y > height + 15 || c.opacity <= 0) {
-          fallingClumps.splice(i, 1);
-          continue;
-        }
-
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(248, 250, 255, ${c.opacity})`;
-        ctx.fill();
-      }
-
-      // 3. Отрисовка и выравнивание сугробов на элементах
-      for (const s of surfaces) {
-        relaxBins(s.bins);
-        drawSnowPile(s.bins, s.left, (k) => getSurfaceY(s, k), false);
-      }
-
-      // 4. Отрисовка и плавное таяние снега на полу (чтобы его никогда не было слишком много)
-      relaxBins(floorBins);
+    function drawFloorSnow() {
+      let maxVal = 0;
       for (let i = 0; i < floorBins.length; i++) {
-        if (floorBins[i] > 0) {
-          floorBins[i] = Math.max(0, floorBins[i] - 0.006);
-        }
+        if (floorBins[i] > maxVal) maxVal = floorBins[i];
       }
-      drawSnowPile(floorBins, 0, () => height, true);
+      if (maxVal < 0.5) return;
 
-      requestAnimationFrame(animate);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, height + 5);
+      ctx.lineTo(0, height - floorBins[0]);
+
+      for (let i = 0; i < floorBins.length - 1; i++) {
+        const x1 = i * STEP;
+        const y1 = height - floorBins[i];
+        const x2 = (i + 1) * STEP;
+        const y2 = height - floorBins[i + 1];
+        const xc = (x1 + x2) / 2;
+        const yc = (y1 + y2) / 2;
+        ctx.quadraticCurveTo(x1, y1, xc, yc);
+      }
+
+      ctx.lineTo(width, height + 5);
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(0, height - 28, 0, height);
+      grad.addColorStop(0, "rgba(248, 250, 255, 0.92)");
+      grad.addColorStop(1, "rgba(215, 225, 245, 0.85)");
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
     }
-
-    // Бонус: снег можно смахнуть мышкой или пальцем
-    function brushSnow(clientX, clientY) {
-      for (const s of surfaces) {
-        if (clientX >= s.left && clientX <= s.right && Math.abs(clientY - s.top) < 28) {
-          const idx = Math.floor((clientX - s.left) / STEP);
-          if (idx >= 0 && idx < s.bins.length && s.bins[idx] > 1) {
-            shedSnow(s.bins, s.left, (k) => getSurfaceY(s, k), idx, 5);
-          }
-        }
-      }
-      if (clientY > height - 40) {
-        const fIdx = Math.floor(clientX / STEP);
-        if (fIdx >= 0 && fIdx < floorBins.length && floorBins[fIdx] > 1) {
-          shedSnow(floorBins, 0, () => height, fIdx, 6);
-        }
-      }
-    }
-
-    window.addEventListener("mousemove", (e) => brushSnow(e.clientX, e.clientY));
-    window.addEventListener("touchmove", (e) => {
-      if (e.touches[0]) brushSnow(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-
-    window.addEventListener("resize", initSnow);
-    initSnow();
-    animate();
-  </script>
-</body>
-</html>
