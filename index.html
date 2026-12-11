@@ -48,6 +48,70 @@
       z-index: 10;
     }
 
+    /* Няшные ушки на аватарке — как украшение «Кошачьи ушки» в Discord:
+       розовый треугольник с кремовой обводкой выглядывает из-за круга аватара.
+       Основание ушка спрятано за аватаром; вокруг его центра ушко и прижимается. */
+    .avatar-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 18px;
+    }
+
+    .ear {
+      position: absolute;
+      z-index: 0; /* за аватаром */
+      top: -27px;
+      width: 52px;
+      height: 67px;
+      pointer-events: none;
+      transform-origin: 53.85% 77.61%; /* центр основания ушка */
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+      animation: earFade 0.5s ease 0.3s backwards;
+    }
+
+    .ear svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .ear-left {
+      left: -3px;
+    }
+
+    .ear-right {
+      right: -3px;
+    }
+
+    .ear-right svg {
+      transform: scaleX(-1);
+    }
+
+    .ear-fur {
+      fill: url(#ear-pink);
+      stroke: #f7efe2;
+      stroke-width: 10;
+      stroke-linejoin: round;
+    }
+
+    .ear-line {
+      fill: none;
+      stroke: rgba(150, 105, 110, 0.4);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    @keyframes earFade {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
     @keyframes cardAppear {
       0% {
         opacity: 0;
@@ -86,9 +150,10 @@
     }
 
     .avatar {
+      position: relative;
+      z-index: 1; /* перед ушками */
       width: 96px;
       height: 96px;
-      margin: 0 auto 18px;
       border-radius: 50%;
       object-fit: cover;
       object-position: center 20%;
@@ -206,6 +271,7 @@
     @media (prefers-reduced-motion: reduce) {
       .container,
       .avatar,
+      .ear,
       h1,
       .handle,
       .bio,
@@ -227,7 +293,28 @@
   <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
   <main class="container">
-    <img class="avatar" src="avatar.jpg" alt="Osveyri" data-snow="circle" data-max="11" />
+    <div class="avatar-wrap">
+      <!-- Ушки лежат за аватаром. data-high — с какой стороны кончик ушка (высокий конец его наклонной грани) -->
+      <span class="ear ear-left" aria-hidden="true" data-snow="ear" data-high="left" data-max="6">
+        <svg viewBox="0 0 52 67">
+          <defs>
+            <linearGradient id="ear-pink" x1="0.1" y1="0" x2="0.9" y2="1">
+              <stop offset="0" stop-color="#fbd3da" />
+              <stop offset="1" stop-color="#f3a4b5" />
+            </linearGradient>
+          </defs>
+          <path class="ear-fur" d="M6.08 7.06L45.98 43.23 10.02 60.77Z" />
+          <path class="ear-line" d="M11.99 19.18L37.14 41.98 14.48 53.04Z" />
+        </svg>
+      </span>
+      <span class="ear ear-right" aria-hidden="true" data-snow="ear" data-high="right" data-max="6">
+        <svg viewBox="0 0 52 67">
+          <path class="ear-fur" d="M6.08 7.06L45.98 43.23 10.02 60.77Z" />
+          <path class="ear-line" d="M11.99 19.18L37.14 41.98 14.48 53.04Z" />
+        </svg>
+      </span>
+      <img class="avatar" src="avatar.jpg" alt="Osveyri" data-snow="circle" data-max="11" />
+    </div>
     <div>
       <h1 data-snow="text" data-max="7">Osveyri</h1>
     </div>
@@ -255,7 +342,8 @@
         — перепад между соседними столбиками больше SLOPE → снег сползает вниз;
         — столбик выше своего предела → излишек уходит к краю поверхности и срывается комком.
       Курсор сметает снег рядом с собой.
-      Типы поверхностей: circle (аватар), text (имя — снимает профиль верхушек букв), pill (кнопки).
+      Типы поверхностей: circle (аватар), text (имя — снимает профиль верхушек букв),
+      pill (кнопки), ear (ушки на аватарке — наклонная грань, data-high="left|right" говорит, где кончик).
     */
     (() => {
       "use strict";
@@ -440,16 +528,47 @@
         return { inset, span: rect.width - inset * 2, sample: () => 0 };
       }
 
+      // Внутренняя наклонная грань ушка: от кончика вниз, пока её не закроет круг аватара.
+      // Числа — координаты в рамке ушка 52×67; те же точки задают path в SVG, поэтому меняются вместе.
+      function earProfile(rect, high) {
+        const apexX = 6.08;
+        const apexY = 7.06;
+        const endX = 31.6;
+        const endY = 30.2;
+        const left = high === "left";
+        const x0 = left ? apexX : 52 - endX;
+        const x1 = left ? endX : 52 - apexX;
+        return {
+          inset: (x0 * rect.width) / 52,
+          span: ((x1 - x0) * rect.width) / 52,
+          sample: (t) => ((left ? apexY + (endY - apexY) * t : endY + (apexY - endY) * t) * rect.height) / 67
+        };
+      }
+
       function createSurface(el, type, max, rect, old) {
         const profile = type === "circle" ? circleProfile(rect)
           : type === "text" ? textProfile(el, rect)
+          : type === "ear" ? earProfile(rect, el.dataset.high)
           : pillProfile(rect);
         if (profile.span < STEP * 2) return null;
 
-        const n = Math.max(3, Math.floor(profile.span / STEP) + 1);
+        const n = Math.max(3, Math.round(profile.span / STEP) + 1);
+        const ear = type === "ear";
         const s = {
           el,
           n,
+          ear,
+          high: ear ? el.dataset.high : null,
+          // Поворот (ушко им дёргается) и точка, вокруг которой он идёт, — центр основания ушка
+          angle: 0,
+          cosine: 1,
+          sine: 0,
+          pivotOX: ear ? (rect.width * 28) / 52 : 0,
+          pivotOY: ear ? (rect.height * 52) / 67 : 0,
+          layX: 0,
+          layY: 0,
+          pivotX: 0,
+          pivotY: 0,
           inset: profile.inset,
           span: profile.span,
           left: 0,
@@ -502,6 +621,113 @@
           if (s) list.push(s);
         });
         surfaces = list;
+        collectEars();
+      }
+
+      /* ---------- ушки: то правое прижмётся, то левое, то оба ---------- */
+
+      const ears = [];
+      const FLICK = (26 * Math.PI) / 180; // на сколько градусов ушко прижимается
+      const FLICK_MS = 640;                // длительность одного подёргивания
+      let nextFlick = Infinity;
+      let lastPoke = 0;
+      const avatarEl = document.querySelector(".avatar");
+
+      function collectEars() {
+        // Пересборка могла попасть на середину подёргивания — не оставляем ушко повёрнутым
+        for (const ear of ears) ear.el.style.transform = "";
+        ears.length = 0;
+        for (const s of surfaces) {
+          if (s.ear) ears.push({ el: s.el, s, dir: s.high === "left" ? -1 : 1, flick: null });
+        }
+        nextFlick = performance.now() + 2600 + Math.random() * 2000;
+      }
+
+      function easeOutCubic(x) {
+        return 1 - Math.pow(1 - x, 3);
+      }
+
+      function easeOutBack(x) {
+        const c = 1.70158;
+        return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
+      }
+
+      // Форма одного подёргивания: резко наружу, короткая пауза, возврат с лёгким перелётом
+      function flickCurve(u) {
+        if (u < 0.22) return easeOutCubic(u / 0.22);
+        if (u < 0.34) return 1;
+        return 1 - easeOutBack((u - 0.34) / 0.66);
+      }
+
+      function startFlick(ear, at, count) {
+        ear.flick = { start: at, left: count };
+      }
+
+      // Какое ушко дёрнется следующим: одно из двух, оба (чуть не одновременно) или двойное подёргивание
+      function planFlicks(now) {
+        nextFlick = now + 2800 + Math.random() * 4500;
+        const roll = Math.random();
+        const first = ears[Math.random() < 0.5 ? 0 : 1];
+        if (!first) return;
+        startFlick(first, now, roll > 0.85 ? 2 : 1);
+        if (roll < 0.3 && ears.length > 1) {
+          startFlick(ears[ears[0] === first ? 1 : 0], now + 60 + Math.random() * 120, 1);
+        }
+      }
+
+      // Ушко дёрнулось — снег слетает с него комками
+      function shake(s, amount) {
+        for (let i = 0; i < s.n; i++) {
+          const take = (s.base[i] - s.top[i]) * amount;
+          if (take <= 0.03) continue;
+          s.top[i] += take;
+          const x = s.left + (i / (s.n - 1)) * s.span;
+          const y = s.origin + s.top[i];
+          spawnClump(turnedX(s, x, y), turnedY(s, x, y), take, (Math.random() - 0.5) * 70, s);
+        }
+      }
+
+      function updateEars(now) {
+        if (!ears.length || reducedMotion) return;
+        if (now >= nextFlick) planFlicks(now);
+
+        for (const ear of ears) {
+          const s = ear.s;
+          let angle = 0;
+          if (ear.flick) {
+            const u = (now - ear.flick.start) / FLICK_MS;
+            if (u >= 1) {
+              if (ear.flick.left > 1) {
+                ear.flick.left--;
+                ear.flick.start = now;
+              } else {
+                ear.flick = null;
+              }
+            } else if (u > 0) {
+              angle = ear.dir * FLICK * flickCurve(u);
+            }
+          }
+          if (angle === s.angle) continue;
+
+          const before = s.angle;
+          s.angle = angle;
+          s.cosine = Math.cos(angle);
+          s.sine = Math.sin(angle);
+          ear.el.style.transform = angle ? `rotate(${(angle * 180) / Math.PI}deg)` : "";
+          shake(s, Math.min(0.5, Math.abs(angle - before) * 7));
+        }
+      }
+
+      // Провели курсором по аватарке — ушко с той же стороны дёргается в ответ
+      function poke(x, y, now) {
+        if (reducedMotion || !ears.length || now - lastPoke < 1100 || !avatarEl) return;
+        const r = avatarEl.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        if (Math.hypot(x - cx, y - cy) > r.width / 2 + 14) return;
+        lastPoke = now;
+        const ear = ears.find((e) => (e.dir > 0) === x > cx) || ears[0];
+        if (!ear.flick) startFlick(ear, now, 1);
       }
 
       /* ---------- сугроб у нижней кромки ---------- */
@@ -550,8 +776,15 @@
       function syncPositions() {
         for (const s of surfaces) {
           const rect = s.el.getBoundingClientRect();
-          s.left = rect.left + s.inset;
-          s.origin = rect.top;
+          // У повёрнутого ушка рамка другая, поэтому его «прямая» позиция запоминается, пока оно спокойно
+          if (!s.angle) {
+            s.layX = rect.left;
+            s.layY = rect.top;
+          }
+          s.left = s.layX + s.inset;
+          s.origin = s.layY;
+          s.pivotX = s.layX + s.pivotOX;
+          s.pivotY = s.layY + s.pivotOY;
         }
         cardBottom = card ? card.getBoundingClientRect().bottom : height + 999;
       }
@@ -578,6 +811,7 @@
         const z = Math.pow(Math.random(), 1.6); // глубина: 0 — далеко, 1 — близко
         f.x = Math.random() * width;
         f.y = f.py = -20 - Math.random() * 80;
+        f.px = f.x;
         f.z = z;
         f.r = 1.1 + z * 2.3;
         f.fall = (16 + z * 44) * (reducedMotion ? 0.6 : 1);
@@ -599,12 +833,26 @@
       // Пересекла ли частица за этот кадр верх снега в своём столбике.
       // slack — на сколько px частица может промахнуться мимо края и всё равно быть пойманной (нужно комьям).
       function landOn(s, p, slack = 0) {
-        const dx = p.x - s.left;
-        if (!(dx >= -slack && dx <= s.span + slack)) return false;
-        const i = Math.max(0, Math.min(s.n - 1, Math.round((dx / s.span) * (s.n - 1))));
-        const y = s.origin + s.top[i];
-        if (p.y < y || p.py > y + 3) return false; // ещё не долетела либо уже пролетела мимо
-        deposit(s, i, p.amount);
+        let x = p.x;
+        let y = p.y;
+        let prevY = p.py;
+        if (s.angle) {
+          // Ушко повернуто в момент подёргивания — попадание проверяется в его «прямой» рамке
+          const dx = p.x - s.pivotX;
+          const dy = p.y - s.pivotY;
+          const ex = p.px - s.pivotX;
+          const ey = p.py - s.pivotY;
+          x = s.pivotX + dx * s.cosine + dy * s.sine;
+          y = s.pivotY - dx * s.sine + dy * s.cosine;
+          prevY = s.pivotY - ex * s.sine + ey * s.cosine;
+        }
+        const off = x - s.left;
+        if (!(off >= -slack && off <= s.span + slack)) return false;
+        const i = Math.max(0, Math.min(s.n - 1, Math.round((off / s.span) * (s.n - 1))));
+        const surface = s.origin + s.top[i];
+        if (y < surface || prevY > surface + 3) return false; // ещё не долетела либо уже пролетела мимо
+        // Ушко мало — чтобы снег на нём успевал нарасти между подёргиваниями, снежинка даёт больше
+        deposit(s, i, s.ear ? p.amount * 3 : p.amount);
         return true;
       }
 
@@ -612,6 +860,7 @@
         // Ветер медленно меняется — позёмка идёт то в одну, то в другую сторону
         const wind = Math.sin(time * 0.37) * 14 + Math.sin(time * 0.13 + 2) * 10;
         for (const f of flakes) {
+          f.px = f.x;
           f.py = f.y;
           f.sway += dt * (1.4 + f.z * 1.6);
           f.y += f.fall * dt;
@@ -643,6 +892,7 @@
         clumps.push({
           x,
           y,
+          px: x,
           py: y,
           vx,
           amount,
@@ -655,6 +905,7 @@
       function stepClumps(dt) {
         for (let i = clumps.length - 1; i >= 0; i--) {
           const c = clumps[i];
+          c.px = c.x;
           c.py = c.y;
           c.vy = Math.min(c.vy + 520 * dt, 440);
           c.y += c.vy * dt;
@@ -680,6 +931,15 @@
       }
 
       /* ---------- перераспределение снега ---------- */
+
+      // Координаты из «прямой» рамки поверхности в экран: учитывают поворот ушка
+      function turnedX(s, x, y) {
+        return s.angle ? s.pivotX + (x - s.pivotX) * s.cosine - (y - s.pivotY) * s.sine : x;
+      }
+
+      function turnedY(s, x, y) {
+        return s.angle ? s.pivotY + (x - s.pivotX) * s.sine + (y - s.pivotY) * s.cosine : y;
+      }
 
       // Ведёт излишек от столбика i в сторону dir до первого столбика со свободным местом.
       // Возвращает то, что так и не поместилось.
@@ -720,7 +980,8 @@
           let excess = base[i] - top[i] - cap[i];
           if (excess <= 0) continue;
           top[i] += excess;
-          const out = i < n / 2 ? -1 : 1;
+          // Куда идти: на наклонной грани ушка — всегда вниз от кончика, на ровном — к ближнему краю
+          const out = s.high ? (s.high === "left" ? 1 : -1) : i < n / 2 ? -1 : 1;
           excess = carry(s, i, out, excess);
           if (excess > 0) excess = carry(s, i, -out, excess);
           if (excess > 0) {
@@ -735,11 +996,15 @@
         }
 
         if (s.pendL >= DROP) {
-          spawnClump(s.left + (Math.random() - 0.5) * 3, s.origin + top[0], s.pendL, (Math.random() - 0.5) * 14, s);
+          const x = s.left + (Math.random() - 0.5) * 3;
+          const y = s.origin + top[0];
+          spawnClump(turnedX(s, x, y), turnedY(s, x, y), s.pendL, (Math.random() - 0.5) * 14, s);
           s.pendL = 0;
         }
         if (s.pendR >= DROP) {
-          spawnClump(s.left + s.span + (Math.random() - 0.5) * 3, s.origin + top[n - 1], s.pendR, (Math.random() - 0.5) * 14, s);
+          const x = s.left + s.span + (Math.random() - 0.5) * 3;
+          const y = s.origin + top[n - 1];
+          spawnClump(turnedX(s, x, y), turnedY(s, x, y), s.pendR, (Math.random() - 0.5) * 14, s);
           s.pendR = 0;
         }
       }
@@ -796,9 +1061,20 @@
         }
         if (deepest < 0.35) return;
 
-        if (s.spills) {
-          // Мягкая тень под шапкой — отделяет снег от светлых букв и фото
+        if (s.angle) {
+          // Дёрнувшееся ушко повернуто: шапка рисуется в его «прямой» рамке и поворачивается вместе с ним
           ctx.save();
+          ctx.translate(s.pivotX, s.pivotY);
+          ctx.rotate(s.angle);
+          ctx.translate(-s.pivotX, -s.pivotY);
+        }
+
+        if (s.spills) {
+          // Мягкая тень под шапкой — отделяет снег от светлых букв и фото.
+          // Тонкому слою — слабая тень, иначе от едва заметного снега остаётся тёмная полоса.
+          // На ушке тень и вовсе полегче: рядом уже есть тёмная линия обводки
+          ctx.save();
+          ctx.globalAlpha *= Math.min(1, deepest / 2.5) * (s.ear ? 0.4 : 1);
           ctx.translate(0, 2);
           ctx.fillStyle = "rgba(6, 9, 20, 0.5)";
           ctx.shadowColor = "rgba(6, 9, 20, 0.5)";
@@ -816,11 +1092,21 @@
         ctx.fillStyle = grad;
         traceCap(s);
         ctx.fill();
+        if (s.angle) ctx.restore();
       }
 
       /* ---------- курсор сметает снег ---------- */
 
       function brushSurface(s, x, y) {
+        if (s.angle) {
+          // Ушко повернуто — курсор переводится в его «прямую» рамку
+          const dx = x - s.pivotX;
+          const dy = y - s.pivotY;
+          const localX = s.pivotX + dx * s.cosine + dy * s.sine;
+          const localY = s.pivotY - dx * s.sine + dy * s.cosine;
+          x = localX;
+          y = localY;
+        }
         const t = (x - s.left) / s.span;
         if (!(t >= -0.05 && t <= 1.05)) return;
         const ci = Math.round(t * (s.n - 1));
@@ -841,8 +1127,15 @@
           sy += by * take;
         }
         if (removed > 1 && s.spills) {
-          spawnClump(sx / removed, sy / removed, removed, (Math.random() - 0.5) * 30, s);
+          const cx = sx / removed;
+          const cy = sy / removed;
+          spawnClump(turnedX(s, cx, cy), turnedY(s, cx, cy), removed, (Math.random() - 0.5) * 30, s);
         }
+      }
+
+      function pointerMove(x, y) {
+        brush(x, y);
+        poke(x, y, performance.now());
       }
 
       function brush(x, y) {
@@ -873,9 +1166,9 @@
         }
         flakes.length = Math.min(flakes.length, target);
 
-        syncPositions();
         buildFloor();
         buildSurfaces();
+        syncPositions();
         settle(90);
       }
 
@@ -885,6 +1178,7 @@
         const k = dt * 60; // все скорости заданы для 60 fps
         intro = Math.min(1, (now - startedAt) / 1100);
 
+        updateEars(now);
         syncPositions();
         checkSizes(now);
         updateFloorCaps();
@@ -903,10 +1197,10 @@
         requestAnimationFrame(frame);
       }
 
-      window.addEventListener("mousemove", (e) => brush(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => pointerMove(e.clientX, e.clientY));
       window.addEventListener("touchmove", (e) => {
         const t = e.touches[0];
-        if (t) brush(t.clientX, t.clientY);
+        if (t) pointerMove(t.clientX, t.clientY);
       }, { passive: true });
       window.addEventListener("resize", resize);
 
