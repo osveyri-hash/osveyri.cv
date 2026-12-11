@@ -211,10 +211,10 @@
     </p>
 
     <div class="links">
-      <a class="link-btn" href="https://t.me" target="_blank" rel="noopener noreferrer" data-snow="pill" data-max="9">
+      <a class="link-btn" href="https://t.me/Osveyri" target="_blank" rel="noopener noreferrer" data-snow="pill" data-max="9">
         <span>Telegram</span><span class="arrow">→</span>
       </a>
-      <a class="link-btn" href="https://github.com" target="_blank" rel="noopener noreferrer" data-snow="pill" data-max="9">
+      <a class="link-btn" href="https://github.com/osveyri-hash" target="_blank" rel="noopener noreferrer" data-snow="pill" data-max="9">
         <span>GitHub</span><span class="arrow">→</span>
       </a>
     </div>
@@ -228,7 +228,7 @@
 
     let width = 0;
     let height = 0;
-    const STEP = 8; // Широкий шаг + сглаживание кривыми дают мягкие сугробы без ступенек
+    const STEP = 8;
 
     let flakes = [];
     let fallingClumps = [];
@@ -316,7 +316,6 @@
       return s.top + 1;
     }
 
-    // Сильное сглаживание высоты, чтобы сугроб был волнистым и гладким
     function smoothBins(bins, passes = 2) {
       for (let p = 0; p < passes; p++) {
         for (let i = 0; i < bins.length - 1; i++) {
@@ -325,7 +324,6 @@
           bins[i] -= transfer;
           bins[i + 1] += transfer;
         }
-        // Плавно сводим края сугроба к нулю
         bins[0] *= 0.6;
         bins[bins.length - 1] *= 0.6;
       }
@@ -355,7 +353,6 @@
       }
     }
 
-    // Отрисовка плавной снежной шапки с помощью кривых Безье
     function drawSmoothCap(bins, startX, widthPx, getYFn) {
       let maxVal = 0;
       for (let i = 0; i < bins.length; i++) {
@@ -433,6 +430,7 @@
       ctx.fill();
       ctx.restore();
     }
+
     function animate() {
       ctx.clearRect(0, 0, width, height);
       updateSurfaces();
