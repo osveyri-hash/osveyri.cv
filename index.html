@@ -269,7 +269,7 @@
       const STEP = 4;       // ширина одного столбика снега, px
       const SLOPE = 2.4;    // перепад высот между соседними столбиками, при котором снег начинает сползать, px
       const DROP = 2.6;     // сколько снега должно сойти с края, чтобы сорвался комок (столбик·px)
-      const GROW = 2.6;     // на сколько вырастает столбик от упавшей снежинки, на каждый px её радиуса
+      const GROW = 2.0;     // на сколько вырастает столбик от упавшей снежинки, на каждый px её радиуса
       const BRUSH = 16;     // радиус, на котором курсор сметает снег, px
       const OVERLAP = 1.5;  // насколько шапка заходит на элемент, на котором лежит, px
       const MAX_CLUMPS = 320;
@@ -465,14 +465,15 @@
         };
         for (let i = 0; i < n; i++) s.base[i] = profile.sample(i / (n - 1));
 
-        // Предел толщины задают не ровной линии, а пологим бугором с лёгкой рябью:
-        // тогда выросшая шапка выглядит как надув, а не как белый брусок
-        const phase = Math.random();
-        const waves = 1 + Math.random() * 1.5;
+        // Предел толщины задают не ровной линии, а пологим бугром с лёгкой рябью:
+        // тогда выросшая шапка выглядит как надув, а не как белый брусок.
+        // Форма хранится на поверхности, чтобы пересборка (resize) не перерисовывала её заново.
+        s.phase = old ? old.phase : Math.random();
+        s.waves = old ? old.waves : 1 + Math.random() * 1.5;
         for (let i = 0; i < n; i++) {
           const t = i / (n - 1);
           const mound = 0.55 + 0.45 * Math.pow(Math.sin(Math.PI * t), 0.6);
-          const ripple = 0.86 + 0.14 * Math.sin(TAU * (waves * t + phase));
+          const ripple = 0.86 + 0.14 * Math.sin(TAU * (s.waves * t + s.phase));
           s.cap[i] = max * mound * ripple * ramp(Math.min(t, 1 - t) / 0.16);
         }
 
@@ -492,10 +493,12 @@
         const old = surfaces;
         const list = [];
         document.querySelectorAll("[data-snow]").forEach((el) => {
-          const rect = el.getBoundingClientRect();
-          if (rect.width < 8 || rect.height < 8) return;
+          // Размеры берутся из раскладки (offset*), а не из getBoundingClientRect:
+          // они не зависят от transform, поэтому анимация появления и нажатие кнопки поверхность не пересобирают
+          const box = { width: el.offsetWidth, height: el.offsetHeight };
+          if (box.width < 8 || box.height < 8) return;
           const prev = old.find((o) => o.el === el);
-          const s = createSurface(el, el.dataset.snow, parseFloat(el.dataset.max) || 9, rect, prev);
+          const s = createSurface(el, el.dataset.snow, parseFloat(el.dataset.max) || 9, box, prev);
           if (s) list.push(s);
         });
         surfaces = list;
@@ -552,13 +555,12 @@
         cardBottom = card ? card.getBoundingClientRect().bottom : height + 999;
       }
 
-      // Размеры элементов меняются редко (доиграла анимация появления, сменился шрифт) — проверяем изредка
+      // Раскладка меняется редко (догрузился шрифт, перевернулся телефон) — проверяем изредка
       function checkSizes(now) {
         if (now - checkedAt < 400) return;
         checkedAt = now;
         for (const s of surfaces) {
-          const rect = s.el.getBoundingClientRect();
-          if (Math.abs(rect.width - s.rectW) > 0.5 || Math.abs(rect.height - s.rectH) > 0.5) {
+          if (Math.abs(s.el.offsetWidth - s.rectW) > 0.5 || Math.abs(s.el.offsetHeight - s.rectH) > 0.5) {
             buildSurfaces();
             return;
           }
