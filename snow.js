@@ -809,6 +809,8 @@
   /* ---------- размер и главный цикл ---------- */
 
   function resize() {
+    const oldWidth = width;
+    const oldHeight = height;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
@@ -818,6 +820,14 @@
     canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingQuality = "high";
+
+    // При повороте сохраняем положение снежинок относительно краёв окна.
+    if (oldWidth && oldHeight) {
+      for (const f of flakes) {
+        f.px = f.x = f.x * width / oldWidth;
+        f.py = f.y = f.y * height / oldHeight;
+      }
+    }
 
     // Метель в разгаре с первой секунды, поэтому новые снежинки появляются по всему экрану
     const target = targetFlakeCount();
@@ -829,9 +839,9 @@
     }
     flakes.length = Math.min(flakes.length, target);
 
-    buildFloor();
     buildSurfaces();
     syncPositions();
+    buildFloor();
     settle(90);
   }
 
