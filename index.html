@@ -7,9 +7,9 @@
   <title>Osveyri — контакты и проекты</title>
   <meta name="description" content="Личная страница Osveyri. Написать мне в Telegram или посмотреть мои проекты на GitHub.">
   <link rel="icon" href="cat.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=kitten">
   <script defer src="actions.js"></script>
-  <script defer src="snow.js"></script>
+  <script defer src="snow.js?v=kitten"></script>
 </head>
 <body>
   <picture aria-hidden="true">
@@ -37,24 +37,33 @@
   </header>
   <main class="container">
     <div class="avatar-wrap">
-      <!-- Ушки лежат за аватаром. data-high — с какой стороны кончик ушка (высокий конец его наклонной грани) -->
-      <span class="ear ear-left" aria-hidden="true" data-snow="ear" data-high="left" data-max="6">
-        <svg viewBox="0 0 52 67">
+      <span class="ear ear-left" aria-hidden="true" data-snow="ear" data-high="left" data-max="5">
+        <svg viewBox="0 0 72 76">
           <defs>
-            <linearGradient id="ear-pink" x1="0.1" y1="0" x2="0.9" y2="1">
-              <stop offset="0" stop-color="#fbd3da" />
-              <stop offset="1" stop-color="#f3a4b5" />
+            <linearGradient id="fur-shade" x2=".25" y2="1">
+              <stop stop-color="#fffdfc"/><stop offset=".52" stop-color="#fff2f7"/><stop offset="1" stop-color="#bfc7ee"/>
             </linearGradient>
+            <linearGradient id="ear-blush" x1="0" y1=".1" x2=".7" y2=".8">
+              <stop stop-color="#ffe2df"/><stop offset=".48" stop-color="#ffb3bd"/><stop offset="1" stop-color="#d87595"/>
+            </linearGradient>
+            <g id="kitten-ear" stroke-linejoin="round" stroke-linecap="round">
+              <path fill="url(#fur-shade)" stroke="#63465e" stroke-width="1.6"
+                d="M6 3C26 7 46 15 66 34L64 56 25 72Q17 66 12 55L10 58Q5 48 5 37L3 40Q1 26 4 14L2 16Q2 8 4 3Q4 2 6 3Z"/>
+              <path fill="url(#ear-blush)" stroke="#b66d84" stroke-width="1.2"
+                d="M8 9Q21 17 35 21Q48 25 57 38L25 62Q12 50 11 37L9 40Q7 32 9 24L7 27Q6 18 8 9Z"/>
+              <path fill="#d86482" opacity=".38" stroke="none"
+                d="M8 9Q23 19 36 22L50 39 23 52 16 35 23 39 17 24 23 27Z"/>
+              <path fill="#fff4f1" opacity=".85" stroke="none" d="M10 14Q11 26 15 31Q14 22 10 14M15 34Q15 39 19 42L17 35Z"/>
+              <path fill="url(#fur-shade)" stroke="#925e7a" stroke-width="1.25"
+                d="M55 34Q47 24 32 22L37 27Q29 25 23 26Q33 31 35 35Q29 33 25 34Q31 39 31 43Q25 40 20 41Q26 46 25 53L21 50Q21 57 26 63L55 54"/>
+              <path fill="#fff" stroke="none" d="M9 5Q39 13 56 29Q33 16 21 15L25 14Q15 11 9 5Z"/>
+            </g>
           </defs>
-          <path class="ear-fur" d="M6.08 7.06L45.98 43.23 10.02 60.77Z" />
-          <path class="ear-line" d="M11.99 19.18L37.14 41.98 14.48 53.04Z" />
+          <use href="#kitten-ear"/>
         </svg>
       </span>
-      <span class="ear ear-right" aria-hidden="true" data-snow="ear" data-high="right" data-max="6">
-        <svg viewBox="0 0 52 67">
-          <path class="ear-fur" d="M6.08 7.06L45.98 43.23 10.02 60.77Z" />
-          <path class="ear-line" d="M11.99 19.18L37.14 41.98 14.48 53.04Z" />
-        </svg>
+      <span class="ear ear-right" aria-hidden="true" data-snow="ear" data-high="right" data-max="5">
+        <svg viewBox="0 0 72 76"><use href="#kitten-ear"/></svg>
       </span>
       <img class="avatar" src="avatar.jpg" alt="" width="144" height="144" data-snow="circle" data-max="7" />
     </div>

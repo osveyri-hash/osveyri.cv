@@ -194,20 +194,15 @@
     return { inset, span: rect.width - inset * 2, sample: () => 0 };
   }
 
-  // Внутренняя наклонная грань ушка: от кончика вниз, пока её не закроет круг аватара.
-  // Числа — координаты в рамке ушка 52×67; те же точки задают path в SVG, поэтому меняются вместе.
+  // Верхний край #kitten-ear: M6 3 C26 7 46 15 66 34. По X шаг равномерный.
   function earProfile(rect, high) {
-    const apexX = 6.08;
-    const apexY = 7.06;
-    const endX = 31.6;
-    const endY = 30.2;
-    const left = high === "left";
-    const x0 = left ? apexX : 52 - endX;
-    const x1 = left ? endX : 52 - apexX;
     return {
-      inset: (x0 * rect.width) / 52,
-      span: ((x1 - x0) * rect.width) / 52,
-      sample: (t) => ((left ? apexY + (endY - apexY) * t : endY + (apexY - endY) * t) * rect.height) / 67
+      inset: rect.width * 6 / 72,
+      span: rect.width * 60 / 72,
+      sample(t) {
+        const u = high === "left" ? t : 1 - t;
+        return (3 + u * (12 + u * (12 + 7 * u))) * rect.height / 76;
+      }
     };
   }
 
@@ -229,8 +224,8 @@
       angle: 0,
       cosine: 1,
       sine: 0,
-      pivotOX: ear ? (rect.width * 28) / 52 : 0,
-      pivotOY: ear ? (rect.height * 52) / 67 : 0,
+      pivotOX: ear ? rect.width * 0.5 : 0,
+      pivotOY: ear ? rect.height * 0.74 : 0,
       layX: 0,
       layY: 0,
       pivotX: 0,
@@ -293,10 +288,10 @@
   /* ---------- ушки: то правое прижмётся, то левое, то оба ---------- */
 
   const ears = [];
-  const FLICK = (26 * Math.PI) / 180; // на сколько градусов ушко прижимается
+  const FLICK = (19 * Math.PI) / 180; // на сколько градусов ушко прижимается
   const FLICK_MS = 640;                // длительность одного подёргивания
   let nextFlick = Infinity;
-  let lastPoke = 0;
+  let lastPoke = -Infinity;
   const avatarEl = document.querySelector(".avatar");
 
   function collectEars() {
@@ -390,9 +385,11 @@
     const r = avatarEl.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    if (Math.hypot(x - cx, y - cy) > r.width / 2 + 14) return;
+    const ear = ears.find((e) => (e.dir > 0) === (x > cx)) || ears[0];
+    const box = ear.el.getBoundingClientRect();
+    const onEar = x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    if (!onEar && Math.hypot(x - cx, y - cy) > r.width / 2) return;
     lastPoke = now;
-    const ear = ears.find((e) => (e.dir > 0) === x > cx) || ears[0];
     if (!ear.flick) startFlick(ear, now, 1);
   }
 
@@ -879,6 +876,19 @@
     }
   }
 
+  // При выключенном снеге ушки по-прежнему реагируют на касание без цикла canvas.
+  for (const el of document.querySelectorAll(".ear")) {
+    const angle = el.dataset.high === "left" ? -19 : 19;
+    el.addEventListener("pointerenter", () => {
+      if (running || reducedMotion || !el.animate || el.getAnimations().length) return;
+      el.animate([
+        { transform: "rotate(0deg)" },
+        { transform: "rotate(" + angle + "deg)", offset: 0.25 },
+        { transform: "rotate(" + (-angle / 8) + "deg)", offset: 0.73 },
+        { transform: "rotate(0deg)" }
+      ], { duration: FLICK_MS, easing: "ease-out" });
+    });
+  }
   for (const type of ["pointermove", "pointerdown"]) {
     window.addEventListener(type, (event) => {
       if (running) pointerMove(event.clientX, event.clientY);

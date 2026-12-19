@@ -64,13 +64,11 @@ header, .dialog-top { justify-content: space-between }
   object-fit: cover; border: 5px solid #fff; background: white;
   box-shadow: 0 8px 35px #03144945, 0 0 0 6px #dceaff33;
 }
-.ear { position: absolute; top: -21%; width: 49%; height: 63.13%; transform-origin: 53.85% 77.61%; filter: drop-shadow(0 3px 5px #041b5233) }
-.ear-left { left: -1.5% }
-.ear-right { right: -1.5% }
+.ear { position: absolute; top: -25%; width: 55%; aspect-ratio: 72 / 76; transform-origin: 50% 74%; filter: drop-shadow(0 3px 4px #041b524d) }
+.ear-left { left: -6.5% }
+.ear-right { right: -6.5% }
 .ear svg { width: 100%; height: 100% }
 .ear-right svg { transform: scaleX(-1) }
-.ear-fur { fill: url(#ear-pink); stroke: white; stroke-width: 10 }
-.ear-line { stroke: #a7536852; stroke-width: 1.5 }
 .name { justify-content: center; gap: 12px; filter: drop-shadow(0 3px 10px #04184759) }
 .name svg { width: 34px; height: 34px; color: #fff2d9; transform: rotate(-10deg) }
 .name svg:last-child { transform: scaleX(-1) rotate(-10deg) }
