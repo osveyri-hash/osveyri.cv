@@ -161,3 +161,151 @@ button:active, nav a:active { transform: scale(.97) }
   *, *::before, *::after { transition: none !important; animation: none !important }
   nav a:hover, nav a:hover .arrow, button:active, nav a:active { transform: none }
 }
+
+
+/* Интерактивная аватарка */
+
+button.avatar-wrap {
+  display: block;
+  appearance: none;
+  border-radius: 50%;
+  overflow: visible;
+  touch-action: manipulation;
+}
+
+.avatar-wrap:active {
+  transform: none;
+}
+
+#notice {
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.avatar-wrap.petted::after {
+  content: "♥";
+  position: absolute;
+  top: -16%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffc6dc;
+  font: 800 30px/1 Nunito, sans-serif;
+  text-shadow: 0 2px 6px #4c1648;
+  pointer-events: none;
+}
+
+/* Окно отправки */
+
+dialog:not([open]) {
+  display: none;
+}
+
+dialog {
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+#native {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  margin-top: 10px;
+  background: #ffffff17;
+}
+
+.copied svg {
+  color: #a6ffda;
+  opacity: 1;
+  stroke-width: 2.5;
+}
+
+@media (max-width: 380px) {
+  footer {
+    justify-content: flex-start;
+  }
+}
+
+/* Плавные анимации */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  #snow-canvas {
+    transition: opacity .32s;
+  }
+
+  #snow-toggle svg {
+    transition: transform .45s;
+  }
+
+  #snow-toggle[aria-pressed=true] svg {
+    transform: rotate(120deg);
+  }
+
+  .avatar-wrap.petted::after {
+    animation: heart .82s ease-out both;
+  }
+
+  .copied svg {
+    animation: pop .25s ease-out;
+  }
+
+  dialog[open],
+  #notice:not(:empty),
+  #visit-badge {
+    animation: appear .2s ease-out;
+  }
+
+  .avatar-wrap,
+  .name,
+  .handle,
+  nav a {
+    animation: appear .35s ease-out backwards;
+  }
+
+  nav a:first-child {
+    animation-delay: .1s;
+  }
+
+  nav a:last-child {
+    animation-delay: .18s;
+  }
+
+  .name:hover svg {
+    animation: glint .6s;
+  }
+}
+
+@keyframes heart {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 55%) scale(.6);
+  }
+
+  25%, 65% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -90%);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  45% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes glint {
+  50% {
+    filter: drop-shadow(0 0 6px #fff3ae);
+  }
+}

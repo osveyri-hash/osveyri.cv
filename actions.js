@@ -1,242 +1,231 @@
 (() => {
   "use strict";
 
-  const share = document.querySelector("#share");
-  const dialog = document.querySelector("dialog");
-  const link = dialog?.querySelector("input");
-  const handle = document.querySelector(".handle");
-  const notice = document.querySelector("#notice");
-  const result = dialog?.querySelector('[role="status"]');
-  const closeButton = dialog?.querySelector("#close");
-  const copyButton = dialog?.querySelector("#copy-url");
-  const year = document.querySelector("#year");
+  const $ = q => document.querySelector(q);
 
-  const pageUrl = link?.value || "https://osveyri.cv/";
+  const avatar = $(".avatar-wrap");
+  const nick = $(".handle");
+  const share = $("#share");
+  const dialog = $("dialog");
+  const link = $("dialog input");
+  const copyUrl = $("#copy-url");
+  const status = $("dialog [role=status]");
+  const native = $("#native");
 
-  let noticeTimer;
-  let copyingHandle = false;
-  let copyingUrl = false;
+  $("#year").textContent = new Date().getFullYear();
 
-  // Автоматическое обновление года в подвале сайта.
-  if (year) {
-    year.textContent = new Date().getFullYear();
-  }
+  avatar.disabled = false;
+  nick.disabled = false;
 
-  // Временное уведомление под ником.
-  function showNotice(message, duration = 2000) {
-    if (!notice) return;
+  let heart;
 
-    clearTimeout(noticeTimer);
+  avatar.addEventListener("click", () => {
+    clearTimeout(heart);
 
-    notice.textContent = message;
+    avatar.classList.add("petted");
 
-    noticeTimer = setTimeout(() => {
-      notice.textContent = "";
-    }, duration);
-  }
+    heart = setTimeout(() => {
+      avatar.classList.remove("petted");
+    }, 850);
+  });
 
-  // Копирование текста в буфер обмена.
-  async function copy(text) {
-    if (!text) return false;
-
-    // Основной способ для современных браузеров.
+  async function copy(value) {
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
+      await navigator.clipboard.writeText(value);
+      return true;
     } catch {
-      // Если браузер запретил доступ,
-      // пробуем запасной способ.
-    }
+      const field = document.createElement("textarea");
+      const prev = document.activeElement;
 
-    // Запасной способ копирования.
-    const field = document.createElement("textarea");
-    const previous = document.activeElement;
-
-    field.value = text;
-    field.readOnly = true;
-    field.tabIndex = -1;
-
-    field.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: -9999px;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      border: 0;
-      opacity: 0;
-      font-size: 16px;
-      pointer-events: none;
-    `;
-
-    try {
-      const parent = dialog?.open
-        ? dialog
-        : document.body;
-
-      parent.appendChild(field);
-
-      field.focus();
-      field.select();
-      field.setSelectionRange(0, text.length);
-
-      return document.execCommand("copy");
-    } catch {
-      return false;
-    } finally {
-      field.remove();
+      field.readOnly = true;
+      field.value = value;
+      field.style.cssText =
+        "position:fixed;left:-200vw;top:0;font-size:16px";
 
       try {
-        previous?.focus?.({ preventScroll: true });
+        (dialog.open ? dialog : document.body).append(field);
+
+        field.focus({ preventScroll: true });
+        field.select();
+
+        return document.execCommand("copy");
       } catch {
-        // Восстановление фокуса необязательно.
-      }
-    }
-  }
-
-  // Копирование ника.
-  if (handle) {
-    handle.disabled = false;
-
-    handle.addEventListener("click", async () => {
-      if (copyingHandle) return;
-
-      copyingHandle = true;
-
-      try {
-        const nick = handle.textContent.trim();
-        const copied = await copy(nick);
-
-        if (copied) {
-          showNotice("Ник скопирован");
-        } else {
-          showNotice("Скопируйте ник: " + nick, 6000);
-        }
+        return false;
       } finally {
-        copyingHandle = false;
+        field.remove();
+        prev?.focus?.({ preventScroll: true });
       }
-    });
+    }
   }
 
-  // Копирование ссылки на страницу.
-  async function copyPageUrl() {
-    if (copyingUrl) return;
+  const busy = new Set();
+  const timers = new Map();
 
-    copyingUrl = true;
+  let session = 0;
+
+  function reset(btn) {
+    clearTimeout(timers.get(btn));
+
+    btn.querySelector("use")?.setAttribute(
+      "href", "#copy"
+    );
+
+    btn.classList.remove("copied");
+  }
+
+  async function send(btn) {
+
+    if (busy.has(btn)) return;
+
+    busy.add(btn);
+
+    const current = session;
+
+    const value = btn === nick
+      ? nick.textContent.trim()
+      : link.value;
+
+    const box = dialog.open
+      ? status
+      : $("#notice");
+
+    let ok;
 
     try {
-      const copied = await copy(pageUrl);
-
-      if (dialog?.open && result) {
-        if (copied) {
-          result.textContent = "Ссылка скопирована";
-        } else {
-          link?.focus();
-          link?.select();
-
-          result.textContent =
-            "Скопируйте выделенную ссылку вручную";
-        }
-      } else {
-        if (copied) {
-          showNotice("Ссылка скопирована");
-        } else {
-          showNotice("Скопируйте ссылку: " + pageUrl, 6000);
-        }
-      }
+      ok = await copy(value);
     } finally {
-      copyingUrl = false;
+      busy.delete(btn);
     }
+
+    if (box === status && current !== session) return;
+
+    reset(btn);
+
+    if (ok) {
+
+      btn.querySelector("use")?.setAttribute(
+        "href", "#check"
+      );
+
+      btn.classList.add("copied");
+
+      box.textContent = btn === nick
+        ? "Ник скопирован"
+        : "Ссылка скопирована";
+
+    } else if (dialog.open && btn === copyUrl) {
+
+      link.focus();
+      link.select();
+
+      box.textContent =
+        "Скопируйте выделенную ссылку вручную";
+
+    } else {
+
+      box.textContent = "Скопируйте: " + value;
+    }
+
+    timers.set(
+      btn,
+      setTimeout(() => reset(btn), 1800)
+    );
+
+    clearTimeout(timers.get(box));
+
+    timers.set(
+      box,
+      setTimeout(() => {
+        box.textContent = "";
+      }, ok ? 2000 : 6000)
+    );
   }
 
-  // Кнопка «Поделиться».
-  if (share) {
-    const supportsDialog =
-      dialog &&
-      typeof dialog.showModal === "function" &&
-      typeof dialog.close === "function";
+  nick.addEventListener("click", () => send(nick));
 
-    share.hidden = false;
+  copyUrl.addEventListener(
+    "click", () => send(copyUrl)
+  );
 
-    // Если браузер не поддерживает dialog,
-    // кнопка будет копировать ссылку напрямую.
-    if (!supportsDialog) {
-      share.removeAttribute("aria-haspopup");
-      share.setAttribute("aria-label", "Скопировать ссылку");
-      share.title = "Скопировать ссылку";
+  link.addEventListener("click", () => link.select());
 
-      if (dialog) {
-        dialog.hidden = true;
-      }
+  link.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      send(copyUrl);
     }
+  });
 
-    share.addEventListener("click", async () => {
-      if (!supportsDialog) {
-        await copyPageUrl();
-        return;
-      }
+  share.hidden = false;
 
-      if (dialog.open) return;
+  if (typeof dialog.showModal === "function") {
 
-      if (result) {
-        result.textContent = "";
-      }
+    share.addEventListener(
+      "click", () => dialog.showModal()
+    );
+
+  } else {
+
+    dialog.hidden = true;
+
+    share.removeAttribute("aria-haspopup");
+    share.title = "Скопировать ссылку";
+    share.setAttribute("aria-label", share.title);
+
+    share.addEventListener(
+      "click", () => send(copyUrl)
+    );
+  }
+
+  $("#close").addEventListener(
+    "click", () => dialog.close()
+  );
+
+  dialog.addEventListener("close", () => {
+    session++;
+    reset(copyUrl);
+    status.textContent = "";
+  });
+
+  dialog.addEventListener("click", e => {
+
+    if (e.target !== dialog) return;
+
+    const r = dialog.getBoundingClientRect();
+
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    ) {
+      dialog.close();
+    }
+  });
+
+  if (native && typeof navigator.share === "function") {
+
+    native.hidden = false;
+
+    native.addEventListener("click", async () => {
 
       try {
-        dialog.showModal();
-      } catch {
-        await copyPageUrl();
+
+        await navigator.share({
+          title: document.title,
+          url: link.value
+        });
+
+      } catch (e) {
+
+        if (e.name !== "AbortError") {
+
+          clearTimeout(timers.get(status));
+
+          status.textContent =
+            "Скопируйте ссылку вручную";
+        }
       }
     });
   }
-
-  // Закрытие окна по кнопке.
-  closeButton?.addEventListener("click", () => {
-    if (dialog?.open) {
-      dialog.close();
-    }
-  });
-
-  // Закрытие при нажатии за пределами окна.
-  dialog?.addEventListener("click", (event) => {
-    if (event.target !== dialog) return;
-    if (!dialog.open) return;
-
-    const rect = dialog.getBoundingClientRect();
-
-    const outside =
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom;
-
-    if (outside) {
-      dialog.close();
-    }
-  });
-
-  // Очистка уведомлений после закрытия окна.
-  dialog?.addEventListener("close", () => {
-    if (result) {
-      result.textContent = "";
-    }
-  });
-
-  // Выделение ссылки при нажатии.
-  link?.addEventListener("click", () => {
-    link.select();
-  });
-
-  // Копирование ссылки клавишей Enter.
-  link?.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
-
-    event.preventDefault();
-    copyPageUrl();
-  });
-
-  // Копирование ссылки по кнопке.
-  copyButton?.addEventListener("click", copyPageUrl);
 })();

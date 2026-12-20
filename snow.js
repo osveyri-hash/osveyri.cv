@@ -18,6 +18,15 @@
   let reducedMotion = motion.matches;
   let running = false;
   let frameId;
+
+  const mobile = window.matchMedia("(pointer: coarse)");
+
+  let nextFrame = 0;
+  let resized = false;
+  let previous = null;
+  let windX = 0;
+  let windY = 0;
+  let point = null;
   if (!ctx) return;
 
   const STEP = 4;       // ширина одного столбика снега, px
@@ -283,6 +292,7 @@
     });
     surfaces = list;
     collectEars();
+    syncPositions();
   }
 
   /* ---------- ушки: то правое прижмётся, то левое, то оба ---------- */
@@ -476,6 +486,7 @@
     f.y = f.py = -20 - Math.random() * 80;
     f.px = f.x;
     f.z = z;
+    f.vx = f.vy = 0;
     f.r = 0.65 + z * 1.65;
     f.fall = 12 + z * 31;
     f.drift = (Math.random() - 0.5) * 8;
@@ -521,12 +532,40 @@
 
   function stepFlakes(dt, time) {
     // Ветер медленно меняется — позёмка идёт то в одну, то в другую сторону
+    const decay = Math.exp(-4.5 * dt);
     const wind = Math.sin(time * 0.37) * 14 + Math.sin(time * 0.13 + 2) * 10;
     for (const f of flakes) {
       f.px = f.x;
       f.py = f.y;
       f.sway += dt * (1.4 + f.z * 1.6);
-      f.y += f.fall * dt;
+      if (point && (windX || windY)) {
+
+        const dx = f.x - point.x;
+        const dy = f.y - point.y;
+
+        const w = 1 - (dx*dx + dy*dy) / (115*115);
+
+        if (w > 0) {
+
+          const push = w * (0.25 + 0.45 * f.z);
+
+          f.vx = Math.max(
+            -180,
+            Math.min(180, f.vx + windX * push)
+          );
+
+          f.vy = Math.max(
+            -110,
+            Math.min(110, f.vy + windY * push)
+          );
+        }
+      }
+
+      f.vx *= decay;
+      f.vy *= decay;
+
+      f.x += f.vx * dt;
+      f.y += (f.fall + f.vy) * dt;
       f.x += (f.drift + wind * (0.25 + f.z * 0.75) + Math.cos(f.sway) * f.swayAmp) * dt;
       if (f.x < -12) f.x = width + 12;
       else if (f.x > width + 12) f.x = -12;
@@ -811,7 +850,7 @@
   function resize() {
     const oldWidth = width;
     const oldHeight = height;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, mobile.matches ? 1.5 : 2);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.round(width * dpr);
@@ -840,13 +879,36 @@
     flakes.length = Math.min(flakes.length, target);
 
     buildSurfaces();
-    syncPositions();
     buildFloor();
-    settle(90);
+    if (!oldWidth) settle(90);
+    clumps.length = 0;
   }
 
   function frame(now) {
-    const dt = Math.min((now - lastTime) / 1000, 0.05); // после свёрнутой вкладки не навёрстываем всё разом
+
+    if (!running || document.hidden) return;
+
+    if (now + 0.6 < nextFrame) {
+      frameId = requestAnimationFrame(frame);
+      return;
+    }
+
+    const interval = 1000 / (mobile.matches ? 30 : 60);
+
+    nextFrame = Math.max(
+      nextFrame + interval,
+      now + 0.5 * interval
+    );
+
+    if (resized) {
+      resize();
+      resized = false;
+    }
+
+    const dt = Math.max(
+      0,
+      Math.min((now - lastTime) / 1000, 0.05)
+    ); // после свёрнутой вкладки не навёрстываем всё разом
     lastTime = now;
     const k = dt * 60; // все скорости заданы для 60 fps
     intro = Math.min(1, (now - startedAt) / 1100);
@@ -859,6 +921,7 @@
     ctx.clearRect(0, 0, width, height);
     stepFlakes(dt, now / 1000);
     stepClumps(dt);
+    windX = windY = 0;
 
     for (const s of surfaces) relax(s, k);
     relax(floor, k);
@@ -875,7 +938,16 @@
     running = enabled;
     control.setAttribute("aria-pressed", String(enabled));
     control.title = enabled ? "Выключить снег" : "Включить снег";
-    canvas.hidden = !enabled;
+    nextFrame = 0;
+
+    previous = point = null;
+    windX = windY = 0;
+
+    canvas.style.opacity = enabled ? "1" : "0";
+
+    if (enabled || reducedMotion) {
+      canvas.hidden = !enabled;
+    }
     if (enabled) {
       lastTime = performance.now();
       resize();
@@ -901,10 +973,34 @@
   }
   for (const type of ["pointermove", "pointerdown"]) {
     window.addEventListener(type, (event) => {
-      if (running) pointerMove(event.clientX, event.clientY);
+      if (!running || !event.isPrimary) return;
+
+      const x = event.clientX;
+      const y = event.clientY;
+      const t = event.timeStamp;
+
+      if (
+        previous &&
+        type === "pointermove" &&
+        t - previous.t < 100 &&
+        previous.id === event.pointerId
+      ) {
+
+        windX += (x - previous.x) * 3;
+        windY += (y - previous.y) * 3;
+
+      } else {
+        windX = windY = 0;
+      }
+
+      point = previous = {
+        x, y, t, id: event.pointerId
+      };
+
+      pointerMove(x, y);
     }, { passive: true });
   }
-  window.addEventListener("resize", () => { if (running) resize(); });
+  window.addEventListener("resize", () => { resized = true; });
   motion.addEventListener("change", () => {
     reducedMotion = motion.matches;
     setSnow(!reducedMotion && !optedOut());
@@ -918,6 +1014,85 @@
     try { localStorage.setItem("osveyri:snow", running ? "on" : "off"); }
     catch { /* Хранилище недоступно — настройка действует до перезагрузки. */ }
   });
+  canvas.addEventListener("transitionend", () => {
+    if (!running) canvas.hidden = true;
+  });
+
+  document.addEventListener("visibilitychange", () => {
+
+    cancelAnimationFrame(frameId);
+
+    previous = point = null;
+    windX = windY = nextFrame = 0;
+
+    if (running && !document.hidden) {
+      lastTime = performance.now();
+      frameId = requestAnimationFrame(frame);
+    }
+  });
+
+  // Реакция котика на нажатие.
+
+  let lastPet = -Infinity;
+
+  document.querySelector(".avatar-wrap")
+    .addEventListener("click", () => {
+
+    if (reducedMotion) return;
+
+    if (!running) {
+
+      for (const el of document.querySelectorAll(".ear")) {
+
+        const angle =
+          el.dataset.high === "left" ? -19 : 19;
+
+        if (!el.getAnimations?.().length) {
+
+          el.animate?.([
+            {
+              transform: "rotate(0deg)"
+            },
+            {
+              transform: "rotate(" + angle + "deg)",
+              offset: 0.25
+            },
+            {
+              transform: "rotate(0deg)"
+            }
+          ], {
+            duration: FLICK_MS,
+            easing: "ease-out"
+          });
+        }
+      }
+
+      return;
+    }
+
+    const now = performance.now();
+
+    lastPoke = now;
+
+    for (const ear of ears) {
+      startFlick(ear, now, 1);
+    }
+
+    if (now - lastPet < 420) {
+
+      const head = surfaces.find(
+        s => s.el === avatarEl
+      );
+
+      if (head) shake(head, 0.9);
+
+      lastPet = -Infinity;
+
+    } else {
+      lastPet = now;
+    }
+  });
+
   control.hidden = false;
   setSnow(!reducedMotion && !optedOut());
   document.fonts?.ready.then(() => { if (running) buildSurfaces(); });
