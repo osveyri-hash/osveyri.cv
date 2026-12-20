@@ -309,3 +309,220 @@ dialog {
     filter: drop-shadow(0 0 6px #fff3ae);
   }
 }
+
+/* Ночь в долине. Декорации лежат за содержимым и не ловят нажатия. */
+#night {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.village { position: absolute; top: 0; left: 0; transform-origin: 0 0 }
+#night i { position: absolute; aspect-ratio: 1; border-radius: 50% }
+.light {
+  opacity: .46;
+  background: radial-gradient(#fff7c699 2%, #ffa44485 25%, #ff8c362e 50%, transparent 71%);
+}
+.smoke {
+  opacity: 0;
+  background: radial-gradient(closest-side, #f8f2ffba, #e6deff70 45%, transparent);
+}
+.sky-stars { position: absolute; inset: 0 0 56%; transition: transform .75s ease-out }
+.pin { background: white; opacity: .55; box-shadow: 0 0 5px #c7dfff }
+.sky-stars .spark {
+  background: #fff3ce;
+  opacity: .72;
+  clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%);
+}
+@media (max-width: 560px) {
+  .sky-stars { bottom: 49% }
+  .sky-stars .spark { max-width: 9px }
+}
+#moon {
+  position: fixed;
+  z-index: 1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.actions { position: relative; z-index: 2 }
+#moon::before {
+  content: "";
+  position: absolute;
+  inset: -85%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #ffe2a147, #ffdb9821 44%, transparent);
+}
+#moon:is(:hover, :focus-visible)::before { filter: brightness(1.7) }
+.aurora {
+  position: absolute;
+  top: -4%;
+  left: -12%;
+  width: 124%;
+  height: 56%;
+  stroke: none;
+  opacity: 0;
+  filter: blur(clamp(10px, 1vw, 22px));
+  transform: translateX(-6%) scaleY(.85);
+  transition: opacity 1.6s ease, transform 9s ease-in-out;
+}
+.wish .aurora { opacity: .65; transform: translateX(7%) scaleY(1.12) }
+.meteor {
+  --slope: -14deg;
+  position: absolute;
+  top: 8%;
+  left: 72%;
+  width: min(31vw, 310px);
+  height: 2px;
+  transform-origin: left center;
+  opacity: 0;
+  border-radius: 100% 0 0 100%;
+  background: linear-gradient(90deg, #fff, #ade7ff88 32%, transparent);
+  filter: drop-shadow(0 0 4px #9bddff);
+}
+@media (orientation: portrait) { .meteor { top: 12%; --slope: -31deg } }
+@media (min-aspect-ratio: 2/1) { .meteor { --slope: -10deg } }
+.meteor::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fffbea;
+  box-shadow: 0 0 9px 2px #c5eeff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snowing .light { animation: firelight 5.3s ease-in-out infinite }
+  .snowing .smoke { animation: chimney 6s linear infinite }
+  .snowing .pin { animation: twinkle 5.2s ease-in-out infinite }
+  .snowing .sky-stars .spark { animation: twinkle 6.7s ease-in-out infinite }
+  .snowing #moon::before { animation: moonlight 4s ease-in-out infinite alternate }
+  .meteor.flying { animation: falling-star 1.65s ease-out }
+}
+@keyframes firelight {
+  0%, 62%, 100% { opacity: .35 }
+  24%, 71% { opacity: .88 }
+  78% { opacity: .56 }
+  83% { opacity: .76 }
+}
+@keyframes chimney {
+  0% { opacity: 0; transform: scale(.4) }
+  15% { opacity: .62; transform: translate(-2px, -15px) scale(1.1) }
+  40% { opacity: .5; transform: translate(4px, -42px) scale(2) }
+  67% { opacity: .32; transform: translate(-12px, -71px) scale(2.8) }
+  100% { opacity: 0; transform: translate(-50px, -100px) scale(4) }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: .2; transform: scale(.65) }
+  40% { opacity: .95; transform: scale(1.08) }
+  65% { opacity: .4; transform: scale(.81) }
+  75% { opacity: .72; transform: scale(.94) }
+}
+@keyframes moonlight { from { opacity: .45 } to { opacity: 1 } }
+@keyframes falling-star {
+  0% { opacity: 0; transform: rotate(var(--slope)) translateX(3vw) scaleX(.1) }
+  20% { opacity: 1 }
+  56% { opacity: 1; transform: rotate(var(--slope)) translateX(-25vw) scaleX(1) }
+  100% { opacity: 0; transform: rotate(var(--slope)) translateX(-56vw) scaleX(.15) }
+}
+
+/* Реакции котика не меняют размеры карточки. */
+.brand:disabled { cursor: default }
+#tracks {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  color: #fff6ec;
+  pointer-events: none;
+}
+#tracks:empty, .mew, .nap { display: none }
+.mew, .nap {
+  position: absolute;
+  z-index: 3;
+  top: -22%;
+  left: calc(100% + clamp(15px, 2.1vw, 30px));
+  white-space: nowrap;
+  pointer-events: none;
+}
+.happy .mew {
+  display: block;
+  padding: 6px 13px;
+  border-radius: 17px 17px 17px 4px;
+  color: #1b386f;
+  background: #fffafa;
+  font-size: 17px;
+  font-weight: 900;
+  box-shadow: 0 4px 14px #06194655;
+}
+.mew::after { content: " ♥"; color: #e6648d; font-size: 15px }
+.asleep .nap {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  font-size: 17px;
+  font-weight: 950;
+  line-height: 1;
+  text-shadow: 0 1px 5px #061946;
+  transform: rotate(-23deg);
+}
+.nap span:nth-child(2) { font-size: 22px; animation-delay: -.3s }
+.nap span:last-child { font-size: 28px; animation-delay: -.6s }
+@media (max-aspect-ratio: 9/10) {
+  .mew, .nap { left: auto; right: calc(100% + 16px) }
+  .happy .mew { border-radius: 17px 17px 4px }
+}
+@media (max-width: 360px), (min-width: 520px) and (max-width: 570px) and (max-height: 520px) {
+  .happy .mew { font-size: 15px; padding: 5px 9px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand img { transition: transform .3s ease }
+  .brand:hover img { transform: rotate(-12deg) }
+  #tracks use { animation: footprint .85s ease-out both }
+  .happy .mew { animation: answer .32s ease-out both; transform-origin: left bottom }
+  @media (max-aspect-ratio: 9/10) {
+    .happy .mew { transform-origin: right bottom }
+  }
+  .nap span { animation: doze 2.4s ease-in-out infinite alternate }
+  .avatar-wrap:has(.mew).petted::before {
+    content: "♥";
+    position: absolute;
+    top: -14%;
+    left: 50%;
+    z-index: 1;
+    color: #ff9fbc;
+    text-shadow: 39px -8px #fff3d4;
+    font: 900 16px/1 Nunito, sans-serif;
+    animation: hearts .85s ease-out both;
+    pointer-events: none;
+  }
+  nav a { position: relative; overflow: hidden }
+  nav a:is(:hover, :focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 33%, #ffffff29, transparent 67%);
+    pointer-events: none;
+    animation: reflection .72s ease-out both;
+  }
+}
+@keyframes reflection { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+@keyframes footprint { 0%, 100% { opacity: 0 } 12%, 46% { opacity: .94 } }
+@keyframes answer {
+  from { transform: scale(.4); opacity: 0 }
+  70% { transform: scale(1.08) }
+  to { transform: scale(1); opacity: 1 }
+}
+@keyframes hearts {
+  0% { opacity: 0; transform: translate(-17px, 10px) scale(.5) }
+  30%, 64% { opacity: 1 }
+  100% { opacity: 0; transform: translate(-36px, -39px) scale(1.2) }
+}
+@keyframes doze {
+  from { opacity: .6; transform: translateY(3px) }
+  to { opacity: 1; transform: translateY(-4px) }
+}

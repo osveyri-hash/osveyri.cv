@@ -15,9 +15,10 @@
   <meta property="og:image" content="https://osveyri.cv/avatar.jpg">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="cat.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=paws1">
-  <script defer src="actions.js?v=paws1"></script>
-  <script defer src="snow.js?v=paws1"></script>
+  <link rel="stylesheet" href="style.css?v=night1">
+  <script defer src="actions.js?v=night1"></script>
+  <script defer src="snow.js?v=night1"></script>
+  <script defer src="night.js?v=night1"></script>
   <script data-goatcounter="https://osveyri.goatcounter.com/count"
           async src="https://gc.zgo.at/count.js"></script>
   <style>
@@ -50,8 +51,38 @@
     <source media="(max-aspect-ratio: 9/10)" srcset="phone.webp">
     <img class="scene" src="valley.webp" fetchpriority="high" alt="">
   </picture>
+  <div id="night" aria-hidden="true">
+    <svg class="aurora" viewBox="0 0 1000 320" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="veil" x2="0" y2="1">
+          <stop stop-color="#8172ff" stop-opacity="0"/>
+          <stop offset=".43" stop-color="#8172ff" stop-opacity=".24"/>
+          <stop offset=".88" stop-color="#52ecce" stop-opacity=".74"/>
+          <stop offset="1" stop-color="#87ffeb"/>
+        </linearGradient>
+        <linearGradient id="ribbon" x2="0" y2="1">
+          <stop stop-color="#8577f8" stop-opacity="0"/>
+          <stop offset="1" stop-color="#ce97ff"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#veil)" d="M0 0H1000V170C765 328 656 84 443 155S161 305 0 219Z"/>
+      <path fill="url(#ribbon)" opacity=".55" d="M0 0H1000V150C745 266 657 77 435 149S127 253 0 134Z"/>
+      <path fill="url(#veil)" opacity=".6" d="M0 48H1000V194C758 387 503 11 301 203S69 302 0 290Z"/>
+    </svg>
+    <div class="sky-stars"></div>
+    <div class="village"></div>
+    <div class="meteor"></div>
+  </div>
   <canvas id="snow-canvas" aria-hidden="true" hidden></canvas>
+  <svg id="tracks" aria-hidden="true"></svg>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <g id="paw" fill="currentColor" stroke="none">
+      <ellipse cx="-8" cy="-2" rx="2.1" ry="3" transform="rotate(-20 -8 -2)"/>
+      <ellipse cx="-3" cy="-7" rx="2.3" ry="3.3"/>
+      <ellipse cx="3" cy="-7" rx="2.3" ry="3.3"/>
+      <ellipse cx="8" cy="-2" rx="2.1" ry="3" transform="rotate(20 8 -2)"/>
+      <path d="M-7 6C-7 3-3-2 0-2S7 3 7 6Q7 10 2 9Q0 8-2 9Q-7 10-7 6Z"/>
+    </g>
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6.5 5H19v12.5"/></symbol>
     
     <symbol id="check" viewBox="0 0 24 24">
@@ -61,9 +92,11 @@
     <symbol id="stars" viewBox="0 0 44 44" fill="currentColor" stroke="none"><path d="M26 2Q27 16 38 17Q28 19 26 33Q24 19 14 17Q25 15 26 2ZM9 24Q10 31 16 32Q10 33 9 40Q8 33 2 32Q8 31 9 24Z"/></symbol>
   </svg>
   <header>
-    <div class="brand"><img src="cat.svg" width="36" height="36" alt="">osveyri.cv</div>
+    <button class="brand" type="button" disabled title="Позвать котика" aria-label="osveyri.cv — позвать котика">
+      <img src="cat.svg" width="36" height="36" alt="">osveyri.cv
+    </button>
     <div class="actions">
-      <button hidden id="snow-toggle" class="round" aria-label="Снег" aria-pressed="false">
+      <button hidden id="snow-toggle" class="round" aria-label="Снег и анимация фона" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.34 7l17.32 10M3.6 10.6l4.1-1.1-1.1-4.1M17.4 18.6l-1.1-4.1 4.1-1.1M3.34 17 20.66 7M3.6 13.4l4.1 1.1-1.1 4.1M17.4 5.4l-1.1 4.1 4.1 1.1"/>
         </svg>
@@ -73,6 +106,7 @@
       </button>
     </div>
   </header>
+  <button id="moon" type="button" hidden aria-label="Загадать желание" title="Загадать желание"></button>
   <main class="container">
     <button class="avatar-wrap" type="button" aria-label="Погладить котика" title="Погладить котика" disabled>
       <span class="ear ear-left" aria-hidden="true" data-snow="ear" data-high="left" data-max="5">
@@ -104,10 +138,12 @@
         <svg viewBox="0 0 72 76"><use href="#kitten-ear"/></svg>
       </span>
       <img class="avatar" src="avatar.jpg" alt="" width="144" height="144" data-snow="circle" data-max="7" />
+      <span class="mew" aria-hidden="true">Мяу!</span>
+      <span class="nap" aria-hidden="true"><span>z</span><span>z</span><span>Z</span></span>
     </button>
     <div class="name">
       <svg aria-hidden="true"><use href="#stars"/></svg>
-      <h1 data-snow="text" data-max="4">Osveyri</h1>
+      <h1 data-snow="text" data-max="3">Osveyri</h1>
       <svg aria-hidden="true"><use href="#stars"/></svg>
     </div>
     <button class="handle" title="Скопировать ник" aria-label="Скопировать ник @Osveyri" disabled>

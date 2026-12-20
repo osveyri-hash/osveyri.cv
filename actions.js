@@ -4,6 +4,9 @@
   const $ = q => document.querySelector(q);
 
   const avatar = $(".avatar-wrap");
+  const brand = $(".brand");
+  const tracks = $("#tracks");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const nick = $(".handle");
   const share = $("#share");
   const dialog = $("dialog");
@@ -15,18 +18,100 @@
   $("#year").textContent = new Date().getFullYear();
 
   avatar.disabled = false;
+  brand.disabled = false;
   nick.disabled = false;
 
-  let heart;
+  // Таймер один: движение мыши обновляет срок, не создавая новых таймеров.
+  const IDLE = 30000;
+  let deadline;
+  let napTimer;
+  function checkNap() {
+    napTimer = null;
+    const left = deadline - performance.now();
+    if (left > 0) {
+      napTimer = setTimeout(checkNap, left);
+    } else if (!dialog.open && !motion.matches && document.body.classList.contains("snowing")) {
+      avatar.classList.add("asleep");
+    }
+  }
+  function wake() {
+    avatar.classList.remove("asleep");
+    deadline = performance.now() + IDLE;
+    if (!napTimer && !document.hidden) napTimer = setTimeout(checkNap, IDLE);
+  }
+  for (const type of ["pointermove", "pointerdown", "keydown", "scroll"]) {
+    window.addEventListener(type, wake, { passive: true });
+  }
+  dialog.addEventListener("close", wake);
+  motion.addEventListener("change", wake);
+  wake();
+
+  let heart, reply;
+  let pets = 0;
+  let lastPet = -Infinity;
 
   avatar.addEventListener("click", () => {
+    wake();
+    const now = performance.now();
+    pets = now - lastPet > 4000 ? 1 : pets + 1;
+    lastPet = now;
+    if (pets === 5) {
+      pets = 0;
+      clearTimeout(reply);
+      avatar.classList.add("happy");
+      reply = setTimeout(() => avatar.classList.remove("happy"), 1900);
+    }
     clearTimeout(heart);
-
     avatar.classList.add("petted");
+    for (const a of avatar.getAnimations?.({subtree: true}) || []) {
+      if (a.animationName === "heart" || a.animationName === "hearts") a.currentTime = 0;
+    }
 
     heart = setTimeout(() => {
       avatar.classList.remove("petted");
     }, 850);
+  });
+
+  // Следы идут от логотипа к аватарке по дуге, чередуя левую и правую лапы.
+  let arrival, cleanup;
+  function clearTracks() {
+    clearTimeout(arrival);
+    clearTimeout(cleanup);
+    tracks.replaceChildren();
+  }
+  brand.addEventListener("click", () => {
+    if (motion.matches) return avatar.click();
+    if (tracks.childElementCount) return;
+    const from = brand.querySelector("img").getBoundingClientRect();
+    const to = avatar.getBoundingClientRect();
+    const x0 = from.left + from.width / 2;
+    const y0 = from.bottom + 16;
+    const dx = to.left - 19 - x0;
+    const dy = to.top + to.height * .32 - y0;
+    const steps = Math.max(4, Math.min(15, Math.round(Math.hypot(dx, dy) / 30)));
+    for (let i = 0; i < steps; i++) {
+      const t = i / (steps - 1);
+      const angle = Math.atan2(dy * (1.9 - 1.8*t), dx * (.25 + 1.5*t));
+      const side = i % 2 ? 7 : -7;
+      const x = x0 + dx * t * (.25 + .75*t) - side * Math.sin(angle);
+      const y = y0 + dy * t * (1.9 - .9*t) + side * Math.cos(angle);
+      const paw = document.createElementNS(tracks.namespaceURI, "use");
+      paw.setAttribute("href", "#paw");
+      paw.setAttribute("transform", "translate(" + x + " " + y + ") rotate(" +
+        (90 + angle * 180 / Math.PI) + ") scale(.85)");
+      paw.style.animationDelay = i * 95 + "ms";
+      tracks.append(paw);
+    }
+    arrival = setTimeout(() => avatar.click(), steps * 95);
+    cleanup = setTimeout(clearTracks, steps * 95 + 900);
+  });
+  window.addEventListener("resize", clearTracks);
+  motion.addEventListener("change", clearTracks);
+  document.addEventListener("visibilitychange", () => {
+    clearTracks();
+    clearTimeout(napTimer);
+    napTimer = null;
+    if (!document.hidden) wake();
   });
 
   async function copy(value) {

@@ -287,7 +287,9 @@
       const box = { width: el.offsetWidth, height: el.offsetHeight };
       if (box.width < 8 || box.height < 8) return;
       const prev = old.find((o) => o.el === el);
-      const s = createSurface(el, el.dataset.snow, parseFloat(el.dataset.max) || 9, box, prev);
+      let cap = parseFloat(el.dataset.max) || 9;
+      if (el.tagName === "H1" && width <= 560) cap = Math.min(cap, 2);
+      const s = createSurface(el, el.dataset.snow, cap, box, prev);
       if (s) list.push(s);
     });
     surfaces = list;
@@ -303,13 +305,14 @@
   let nextFlick = Infinity;
   let lastPoke = -Infinity;
   const avatarEl = document.querySelector(".avatar");
+  const avatarButton = document.querySelector(".avatar-wrap");
 
   function collectEars() {
     // Пересборка могла попасть на середину подёргивания — не оставляем ушко повёрнутым
     for (const ear of ears) ear.el.style.transform = "";
     ears.length = 0;
     for (const s of surfaces) {
-      if (s.ear) ears.push({ el: s.el, s, dir: s.high === "left" ? -1 : 1, flick: null });
+      if (s.ear) ears.push({ el: s.el, s, dir: s.high === "left" ? -1 : 1, flick: null, lean: 0 });
     }
     nextFlick = performance.now() + 2600 + Math.random() * 2000;
   }
@@ -347,24 +350,40 @@
   }
 
   // Ушко дёрнулось — снег слетает с него комками
-  function shake(s, amount) {
+  function shake(s, amount, burst = false) {
     for (let i = 0; i < s.n; i++) {
       const take = (s.base[i] - s.top[i]) * amount;
       if (take <= 0.03) continue;
       s.top[i] += take;
       const x = s.left + (i / (s.n - 1)) * s.span;
       const y = s.origin + s.top[i];
-      spawnClump(turnedX(s, x, y), turnedY(s, x, y), take, (Math.random() - 0.5) * 70, s);
+      const vx = (Math.random() - .5) * 70 + (burst ? (i / (s.n - 1) - .5) * 380 : 0);
+      spawnClump(turnedX(s, x, y), turnedY(s, x, y), take, vx, s, burst);
     }
   }
 
-  function updateEars(now) {
+  function updateEars(now, dt) {
     if (!ears.length || reducedMotion) return;
-    if (now >= nextFlick) planFlicks(now);
+    const sleeping = avatarButton.classList.contains("asleep");
+    if (!sleeping && now >= nextFlick) planFlicks(now);
+
+    // Угол общий для картинки и для лежащего на ней снега.
+    let aim = 0;
+    if (!sleeping && point?.mouse && now - point.t < 1600) {
+      const head = surfaces.find(s => s.el === avatarEl);
+      if (head) {
+        const dx = point.x - head.left - head.span / 2;
+        const dy = point.y - head.origin - head.rectH / 2;
+        aim = .16 * dx / Math.hypot(90, dx, dy);
+      }
+    }
 
     for (const ear of ears) {
       const s = ear.s;
-      let angle = 0;
+      const target = sleeping ? ear.dir * (.34 + .025 * Math.sin(now / 750)) : aim;
+      ear.lean += (target - ear.lean) * Math.min(1, dt * 9);
+      if (Math.abs(target - ear.lean) < .0005) ear.lean = target;
+      let angle = ear.lean;
       if (ear.flick) {
         const u = (now - ear.flick.start) / FLICK_MS;
         if (u >= 1) {
@@ -375,7 +394,7 @@
             ear.flick = null;
           }
         } else if (u > 0) {
-          angle = ear.dir * FLICK * flickCurve(u);
+          angle += ear.dir * FLICK * flickCurve(u);
         }
       }
       if (angle === s.angle) continue;
@@ -385,7 +404,7 @@
       s.cosine = Math.cos(angle);
       s.sine = Math.sin(angle);
       ear.el.style.transform = angle ? `rotate(${(angle * 180) / Math.PI}deg)` : "";
-      shake(s, Math.min(0.5, Math.abs(angle - before) * 7));
+      if (ear.flick) shake(s, Math.min(.5, Math.abs(angle - before) * 7));
     }
   }
 
@@ -589,7 +608,7 @@
 
   /* ---------- комья: снег, сорвавшийся с края или сметённый курсором ---------- */
 
-  function spawnClump(x, y, amount, vx, src) {
+  function spawnClump(x, y, amount, vx, src, burst = false) {
     if (clumps.length >= MAX_CLUMPS || settling) return;
     clumps.push({
       x,
@@ -599,7 +618,7 @@
       vx,
       amount,
       src,
-      vy: 20 + Math.random() * 40,
+      vy: burst ? -80 - Math.random() * 125 : 20 + Math.random() * 40,
       r: Math.min(3.2, 1.2 + Math.sqrt(amount) * 0.6)
     });
   }
@@ -913,7 +932,7 @@
     const k = dt * 60; // все скорости заданы для 60 fps
     intro = Math.min(1, (now - startedAt) / 1100);
 
-    updateEars(now);
+    updateEars(now, dt);
     syncPositions();
     checkSizes(now);
     updateFloorCaps();
@@ -937,7 +956,8 @@
     cancelAnimationFrame(frameId);
     running = enabled;
     control.setAttribute("aria-pressed", String(enabled));
-    control.title = enabled ? "Выключить снег" : "Включить снег";
+    document.body.classList.toggle("snowing", enabled);
+    control.title = (enabled ? "Выключить " : "Включить ") + control.getAttribute("aria-label").toLowerCase();
     nextFrame = 0;
 
     previous = point = null;
@@ -994,7 +1014,7 @@
       }
 
       point = previous = {
-        x, y, t, id: event.pointerId
+        x, y, t, id: event.pointerId, mouse: event.pointerType === "mouse"
       };
 
       pointerMove(x, y);
@@ -1031,12 +1051,19 @@
     }
   });
 
+  for (const link of document.querySelectorAll("nav [data-snow]")) {
+    link.addEventListener("click", () => {
+      if (!running || reducedMotion) return;
+      const s = surfaces.find(item => item.el === link);
+      if (s) shake(s, .75);
+    });
+  }
+
   // Реакция котика на нажатие.
 
   let lastPet = -Infinity;
 
-  document.querySelector(".avatar-wrap")
-    .addEventListener("click", () => {
+  avatarButton.addEventListener("click", () => {
 
     if (reducedMotion) return;
 
@@ -1084,7 +1111,7 @@
         s => s.el === avatarEl
       );
 
-      if (head) shake(head, 0.9);
+      if (head) shake(head, .9, true);
 
       lastPet = -Infinity;
 
