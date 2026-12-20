@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#112967">
+  <meta name="robots" content="noindex">
+  <title>404 — Страница не найдена · Osveyri</title>
+  <!-- Адрес ошибки может быть вложенным, поэтому пути идут от корня сайта. -->
+  <link rel="icon" href="/cat.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css?v=paws1">
+  <script defer src="/snow.js?v=paws1"></script>
+  <style>
+    picture::after {
+      background: radial-gradient(ellipse at 50% 56%, #061644ad, transparent 63%),
+                  linear-gradient(0deg, #06153b80, transparent 20%);
+    }
+    main.container {
+      display: block;
+      width: 100%;
+      padding: 18px 0 32px;
+      text-shadow: 0 2px 12px #03143c99;
+    }
+    .code {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .06em;
+      font-size: min(41vw, 27vh, 232px);
+      font-weight: 1000;
+      line-height: 1;
+      text-shadow: none;
+      filter: drop-shadow(0 6px 12px #06184266);
+    }
+    .four {
+      position: relative;
+      color: #fff;
+      filter: drop-shadow(0 .022em 0 #afc8ff);
+    }
+    .spark {
+      position: absolute;
+      width: .18em;
+      height: .22em;
+      color: #fff0c8;
+      stroke: none;
+      fill: currentColor;
+    }
+    .four:first-child .spark { top: 16%; left: -12% }
+    .four:last-child .spark { bottom: 11%; right: -17%; transform: rotate(180deg) }
+    .code .avatar-wrap {
+      width: .67em;
+      height: .67em;
+      margin: .035em 0 0;
+    }
+    .avatar-wrap:disabled { cursor: default }
+    .code .avatar {
+      border: none;
+      box-shadow: none;
+      overflow: visible;
+      stroke: none;
+    }
+    .code .ear { top: -18%; width: 52%; filter: none }
+    .code .ear svg { stroke: none }
+    .code .ear-left { left: -2% }
+    .code .ear-right { right: -2% }
+    .code .avatar-wrap.petted::after { top: -32%; font-size: .18em }
+    .petted .eyes, .smile { display: none }
+    .petted .smile { display: block }
+    h1 { font-size: clamp(24px, 6.7vw, 40px); letter-spacing: -.035em }
+    p { margin: 10px 0 0; font-size: clamp(16px, 4vw, 20px); color: #edf4ff }
+    .home {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: clamp(22px, 4vh, 36px);
+      padding: 16px 34px;
+      border: 1px solid white;
+      border-radius: 20px;
+      background: linear-gradient(#ffffff, #e3eeff);
+      color: #163775;
+      font-size: 19px;
+      font-weight: 850;
+      text-shadow: none;
+      box-shadow: 0 4px 0 #a6c1ed, 0 12px 26px #03184966;
+    }
+    .home svg { width: 24px; height: 24px; stroke-width: 2.2 }
+    footer { justify-content: center }
+    @media (prefers-reduced-motion: no-preference) {
+      .home:hover { transform: translateY(-3px) }
+      .home:active { transform: translateY(2px) }
+      .eyes { transform-origin: 80px 85px; animation: blink 5s infinite }
+      @keyframes blink {
+        0%, 45%, 49%, 100% { transform: scaleY(1) }
+        47% { transform: scaleY(.06) }
+      }
+    }
+    @media (max-height: 560px) {
+      main.container { padding: 10px 0 16px }
+      h1 { font-size: 26px }
+      p { font-size: 16px; margin-top: 4px }
+      .home { margin-top: 14px; padding: 10px 24px; font-size: 17px; border-radius: 16px }
+    }
+    @media (max-height: 355px) {
+      main.container { padding: 6px 0 12px }
+      .code { font-size: min(38vw, 23vh) }
+    }
+  </style>
+</head>
+<body>
+  <picture aria-hidden="true">
+    <source media="(max-aspect-ratio: 9/10)" srcset="/phone.webp">
+    <img class="scene" src="/valley.webp" fetchpriority="high" alt="">
+  </picture>
+  <canvas id="snow-canvas" aria-hidden="true" hidden></canvas>
+  <svg class="symbols" aria-hidden="true">
+    <path id="stars" d="M25 1Q27 17 39 19Q27 21 25 37Q23 21 11 19Q23 17 25 1M9 29Q10 37 17 38Q10 39 9 47Q8 39 1 38Q8 37 9 29"/>
+    <linearGradient id="fur" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".6" stop-color="#fbfcff"/><stop offset="1" stop-color="#c5dbff"/>
+    </linearGradient>
+    <g id="ear">
+      <path fill="url(#fur)" d="M6 3C26 7 46 15 66 34L38 71 9 65Q-2 34 3 6Q4 2 6 3"/>
+      <path fill="#ffa8bd" d="M11 12Q37 21 54 39L16 57Q8 37 11 12"/>
+      <path fill="#e886a9" d="M12 14Q26 26 27 34L23 32L27 47L16 53Q10 32 12 14"/>
+    </g>
+  </svg>
+  <header>
+    <a class="brand" href="/"><img src="/cat.svg" width="36" height="36" alt="">osveyri.cv</a>
+    <button hidden id="snow-toggle" class="round" type="button" aria-label="Снег" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.34 7l17.32 10M3.6 10.6l4.1-1.1-1.1-4.1M17.4 18.6l-1.1-4.1 4.1-1.1M3.34 17 20.66 7M3.6 13.4l4.1 1.1-1.1 4.1M17.4 5.4l-1.1 4.1 4.1 1.1"/>
+      </svg>
+    </button>
+  </header>
+  <main class="container">
+    <div class="code">
+      <span class="four" aria-hidden="true" data-snow="text" data-max="7">4<svg class="spark" viewBox="0 0 40 48"><use href="#stars"/></svg></span>
+      <button class="avatar-wrap" type="button" aria-label="Погладить котика" title="Погладить котика" disabled>
+        <span class="ear ear-left" aria-hidden="true" data-snow="ear" data-high="left" data-max="5">
+          <svg viewBox="0 0 72 76"><use href="#ear"/></svg>
+        </span>
+        <span class="ear ear-right" aria-hidden="true" data-snow="ear" data-high="right" data-max="5">
+          <svg viewBox="0 0 72 76"><use href="#ear"/></svg>
+        </span>
+        <svg class="avatar" viewBox="0 0 160 160" aria-hidden="true" data-snow="circle" data-max="7">
+          <circle cx="80" cy="80" r="80" fill="url(#fur)"/>
+          <path fill="#dbe8ff" d="M53 5Q64 2 68 1Q67 27 62 26Q57 25 53 5M72 1Q80-1 88 1Q86 35 80 35Q74 35 72 1M92 1Q98 2 107 5Q103 25 98 26Q93 27 92 1"/>
+          <g fill="#ffa9bb">
+            <ellipse cx="32" cy="101" rx="14" ry="7"/>
+            <ellipse cx="128" cy="101" rx="14" ry="7"/>
+          </g>
+          <g class="eyes" fill="#243967">
+            <ellipse cx="47" cy="85" rx="10" ry="14"/>
+            <ellipse cx="113" cy="85" rx="10" ry="14"/>
+            <g fill="white">
+              <circle cx="44" cy="80" r="4"/><circle cx="110" cy="80" r="4"/>
+              <circle cx="50" cy="90" r="2"/><circle cx="116" cy="90" r="2"/>
+            </g>
+          </g>
+          <path class="smile" stroke="#243967" stroke-width="5" d="M35 88Q46 69 57 88M103 88Q114 69 125 88"/>
+          <path stroke="#304370" stroke-width="4" d="M80 99v4m-13 2q6 8 13-2q7 10 13 2"/>
+          <path fill="#ea809a" d="M74 97Q73 93 80 93Q87 93 86 97L82 101Q80 103 78 101Z"/>
+          <path stroke="#94addc" stroke-width="3.5" d="M23 107L-6 103M24 115L0 122M137 107L166 103M136 115L160 122"/>
+        </svg>
+      </button>
+      <span class="four" aria-hidden="true" data-snow="text" data-max="7">4<svg class="spark" viewBox="0 0 40 48"><use href="#stars"/></svg></span>
+    </div>
+    <h1 aria-label="404 — Страница не найдена">Страница не найдена</h1>
+    <p>Похоже, все следы замело.</p>
+    <a class="home" href="/" data-snow="pill" data-max="6">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 10 12 2.5 21 10v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>
+      </svg>
+      На главную
+    </a>
+  </main>
+  <footer>© <span id="year">2026</span> Osveyri
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C10 19 2 14 2 8.3 2 2.4 9 1 12 6 15 1 22 2.4 22 8.3c0 5.7-8 10.7-10 12.7Z"/></svg>
+  </footer>
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+    const cat = document.querySelector(".avatar-wrap");
+    let timer;
+    cat.disabled = false;
+    cat.addEventListener("click", () => {
+      clearTimeout(timer);
+      cat.classList.add("petted");
+      timer = setTimeout(() => cat.classList.remove("petted"), 850);
+    });
+  </script>
+</body>
+</html>
