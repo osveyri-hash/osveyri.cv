@@ -8,8 +8,9 @@
   <title>404 — Страница не найдена · Osveyri</title>
   <!-- Адрес ошибки может быть вложенным, поэтому пути идут от корня сайта. -->
   <link rel="icon" href="/cat.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=paws1">
-  <script defer src="/snow.js?v=paws1"></script>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css?v=night2">
+  <script defer src="/snow.js?v=night2"></script>
   <style>
     picture::after {
       background: radial-gradient(ellipse at 50% 56%, #061644ad, transparent 63%),
@@ -54,18 +55,14 @@
     }
     .avatar-wrap:disabled { cursor: default }
     .code .avatar {
-      border: none;
-      box-shadow: none;
-      overflow: visible;
-      stroke: none;
+      border-width: max(3px, .022em);
+      box-shadow: 0 6px 20px #03144945, 0 0 0 max(4px, .026em) #dceaff33;
     }
     .code .ear { top: -18%; width: 52%; filter: none }
     .code .ear svg { stroke: none }
     .code .ear-left { left: -2% }
     .code .ear-right { right: -2% }
     .code .avatar-wrap.petted::after { top: -32%; font-size: .18em }
-    .petted .eyes, .smile { display: none }
-    .petted .smile { display: block }
     h1 { font-size: clamp(24px, 6.7vw, 40px); letter-spacing: -.035em }
     p { margin: 10px 0 0; font-size: clamp(16px, 4vw, 20px); color: #edf4ff }
     .home {
@@ -89,11 +86,6 @@
     @media (prefers-reduced-motion: no-preference) {
       .home:hover { transform: translateY(-3px) }
       .home:active { transform: translateY(2px) }
-      .eyes { transform-origin: 80px 85px; animation: blink 5s infinite }
-      @keyframes blink {
-        0%, 45%, 49%, 100% { transform: scaleY(1) }
-        47% { transform: scaleY(.06) }
-      }
     }
     @media (max-height: 560px) {
       main.container { padding: 10px 0 16px }
@@ -142,26 +134,7 @@
         <span class="ear ear-right" aria-hidden="true" data-snow="ear" data-high="right" data-max="5">
           <svg viewBox="0 0 72 76"><use href="#ear"/></svg>
         </span>
-        <svg class="avatar" viewBox="0 0 160 160" aria-hidden="true" data-snow="circle" data-max="7">
-          <circle cx="80" cy="80" r="80" fill="url(#fur)"/>
-          <path fill="#dbe8ff" d="M53 5Q64 2 68 1Q67 27 62 26Q57 25 53 5M72 1Q80-1 88 1Q86 35 80 35Q74 35 72 1M92 1Q98 2 107 5Q103 25 98 26Q93 27 92 1"/>
-          <g fill="#ffa9bb">
-            <ellipse cx="32" cy="101" rx="14" ry="7"/>
-            <ellipse cx="128" cy="101" rx="14" ry="7"/>
-          </g>
-          <g class="eyes" fill="#243967">
-            <ellipse cx="47" cy="85" rx="10" ry="14"/>
-            <ellipse cx="113" cy="85" rx="10" ry="14"/>
-            <g fill="white">
-              <circle cx="44" cy="80" r="4"/><circle cx="110" cy="80" r="4"/>
-              <circle cx="50" cy="90" r="2"/><circle cx="116" cy="90" r="2"/>
-            </g>
-          </g>
-          <path class="smile" stroke="#243967" stroke-width="5" d="M35 88Q46 69 57 88M103 88Q114 69 125 88"/>
-          <path stroke="#304370" stroke-width="4" d="M80 99v4m-13 2q6 8 13-2q7 10 13 2"/>
-          <path fill="#ea809a" d="M74 97Q73 93 80 93Q87 93 86 97L82 101Q80 103 78 101Z"/>
-          <path stroke="#94addc" stroke-width="3.5" d="M23 107L-6 103M24 115L0 122M137 107L166 103M136 115L160 122"/>
-        </svg>
+        <img class="avatar" src="/avatar-300.jpg" alt="" width="160" height="160" data-snow="circle" data-max="7">
       </button>
       <span class="four" aria-hidden="true" data-snow="text" data-max="7">4<svg class="spark" viewBox="0 0 40 48"><use href="#stars"/></svg></span>
     </div>

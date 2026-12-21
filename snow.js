@@ -278,14 +278,21 @@
     return s;
   }
 
+  // У SVG-элементов нет offsetWidth/offsetHeight — для них берём рамку на экране
+  function layoutSize(el) {
+    if (el instanceof HTMLElement) return { width: el.offsetWidth, height: el.offsetHeight };
+    const r = el.getBoundingClientRect();
+    return { width: r.width, height: r.height };
+  }
+
   function buildSurfaces() {
     const old = surfaces;
     const list = [];
     document.querySelectorAll("[data-snow]").forEach((el) => {
       // Размеры берутся из раскладки (offset*), а не из getBoundingClientRect:
       // они не зависят от transform, поэтому анимация появления и нажатие кнопки поверхность не пересобирают
-      const box = { width: el.offsetWidth, height: el.offsetHeight };
-      if (box.width < 8 || box.height < 8) return;
+      const box = layoutSize(el);
+      if (!(box.width >= 8 && box.height >= 8)) return;
       const prev = old.find((o) => o.el === el);
       let cap = parseFloat(el.dataset.max) || 9;
       if (el.tagName === "H1" && width <= 560) cap = Math.min(cap, 2);
@@ -486,7 +493,8 @@
     if (now - checkedAt < 400) return;
     checkedAt = now;
     for (const s of surfaces) {
-      if (Math.abs(s.el.offsetWidth - s.rectW) > 0.5 || Math.abs(s.el.offsetHeight - s.rectH) > 0.5) {
+      const box = layoutSize(s.el);
+      if (Math.abs(box.width - s.rectW) > 0.5 || Math.abs(box.height - s.rectH) > 0.5) {
         buildSurfaces();
         return;
       }
